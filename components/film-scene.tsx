@@ -391,6 +391,7 @@ function Film({ progress, photo, lite, tall, onFrame, onReady, onFail }: FilmPro
     lamp: { x: 0, y: 0, on: 0, toX: 0, toY: 0, toOn: 0 },
     drag: { on: false, x: 0, y: 0, yaw: 0, pitch: 0 },
     pace: { frames: 0, time: 0 },
+    moving: false,
     ready: false,
   });
   const box = useRef<Box>({ x: 0, y: 0, w: 1, h: 1 });
@@ -519,11 +520,13 @@ function Film({ progress, photo, lite, tall, onFrame, onReady, onFail }: FilmPro
     onFrame(s.p);
     s.clock += delta;
     // Judge the device on its first second of real movement, after the shaders have compiled.
-    if (moving && s.clock > 0.6 && delta < 1 && s.pace.time < 1) {
+    // A frame that ends a rest says nothing about speed: its time includes the rest.
+    if (moving && s.moving && s.clock > 0.6 && delta < 1 && s.pace.time < 1) {
       s.pace.time += delta;
       s.pace.frames++;
       if (s.pace.time >= 1 && s.pace.frames < 22) onFail();
     }
+    s.moving = moving;
     if (!s.ready) {
       s.ready = true;
       onReady();

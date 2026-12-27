@@ -20,6 +20,7 @@ export function Hero() {
               Email me
             </a>
           </div>
+          <p className="display hero-word">Portfolio</p>
         </div>
 
         {/* Without WebGL the same story is told by stills. They only load when they are about to be shown. */}

@@ -317,6 +317,68 @@ li[style*="--off:0"] .index-note {
   }
 }
 
+/* ---------- Intro ---------- */
+
+.intro {
+  display: none;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  /* Not for those who follow a link to a section. */
+  html:not(:has(:target)) .intro {
+    position: fixed;
+    z-index: 50;
+    inset: 0 0 auto;
+    display: block;
+    height: 100lvh;
+    background: radial-gradient(70% 55% at 50% 46%, #16181d, var(--color-page));
+    transition: opacity ease-in-out;
+    /* When the scripts take too long, the page does not wait for them. */
+    animation: give-up 0.4s 2.5s forwards;
+
+    &[data-on] {
+      animation: none;
+    }
+
+    &[data-open] {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    button {
+      position: absolute;
+      right: var(--gutter);
+      bottom: calc(100lvh - 100svh + 1rem);
+      color: var(--color-steel);
+      animation: find-focus 0.8s var(--ease-focus) 0.9s backwards;
+    }
+  }
+
+  /* What stands beside the title comes into focus once the page opens. */
+  .hero :is(.hero-name, .hero-line, .hero-actions) {
+    transition:
+      opacity 0.9s var(--ease-focus),
+      transform 0.9s var(--ease-focus);
+  }
+
+  .hero:has(.intro[data-on]:not([data-open])) :is(.hero-name, .hero-line, .hero-actions) {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes give-up {
+  to {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
 /* ---------- Hero ---------- */
 
 /* As tall as the screen gets when a phone hides its toolbars. The words keep clear of the toolbars by themselves. */
@@ -377,15 +439,35 @@ li[style*="--off:0"] .index-note {
 }
 
 .hero-name {
-  order: 3;
+  margin-left: -0.03em;
+  /* 9.5vw keeps the name on one line of a phone when the visitor has set larger text. */
+  font-size: clamp(min(1.9rem, 9.5vw), min(3.3vw, 5.6svh), 3.9rem);
+}
+
+/* The last word of the intro. Its width is one a canvas can write as well, so the two lie exactly on each other. */
+.hero-word {
   width: fit-content;
-  margin: clamp(1.5rem, 9svh, 7rem) 0 0 -0.055em;
-  font-size: 11.9vw;
-  line-height: 1.05;
+  margin: clamp(1rem, 6svh, 5rem) 0 0 -0.055em;
+  /* The letters stand closer than they are wide, so the last one reaches past the text's own box. */
+  padding-right: 0.04em;
+  font-size: min(21.2vw, 35svh);
+  font-stretch: semi-expanded;
+  line-height: 0.96;
+  letter-spacing: -0.03em;
   white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(var(--color-snow) 38%, var(--color-steel) 84%);
+  background-clip: text;
+
+  /* High-contrast mode puts a plate behind all text. This fits it into the word's own place, clear of the buttons. */
+  @media (forced-colors: active) {
+    zoom: 0.68;
+    line-height: 1.41;
+  }
 }
 
 .hero-line {
+  margin-top: 0.8rem;
   max-width: 23ch;
   font-size: clamp(1.3rem, min(2vw, 3.4svh), 2.3rem);
   font-weight: 450;
@@ -398,6 +480,11 @@ li[style*="--off:0"] .index-note {
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: clamp(1.1rem, 3.2svh, 2rem);
+
+  /* Side by side on the narrowest phones too. In two rows they would push the name over the chin. */
+  .button {
+    padding-inline: min(1.4rem, 6vw);
+  }
 }
 
 /* Captions fade with the same number that moves the glasses. */
@@ -549,13 +636,26 @@ li[style*="--off:0"] .index-note {
     min-height: 0;
   }
 
-  .hero-name {
-    font-size: min(11.9vw, 26svh);
+  .hero-word {
+    margin-top: 0.75rem;
+    font-size: min(21.2vw, 34svh);
   }
 
   .cap-left,
   .cap-right {
     display: none;
+  }
+}
+
+/* Lower still, under the bars of a phone's browser: the title takes what the name and the buttons leave. */
+@media (max-height: 22rem) and (min-aspect-ratio: 85/100) {
+  .hero-copy {
+    padding-bottom: 0.6rem;
+  }
+
+  .hero-word {
+    margin-top: clamp(0rem, 100svh - 18rem, 0.75rem);
+    font-size: min(21.2vw, 29svh);
   }
 }
 
@@ -567,10 +667,14 @@ li[style*="--off:0"] .index-note {
     top: calc(31svh - 0.393 * var(--s));
   }
 
-  .hero-name {
-    order: 0;
+  .hero-name,
+  .hero-word {
+    order: -1;
+  }
+
+  .hero-word {
     margin-top: 0;
-    font-size: 11.3vw;
+    font-size: 20.6vw;
   }
 
   .hero-line {

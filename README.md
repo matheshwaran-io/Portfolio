@@ -1,6 +1,6 @@
 # Matheshwaran R, portfolio
 
-One static page. Next.js App Router, TypeScript and Tailwind CSS. React Three Fiber draws the glasses on the first screen and nothing else.
+One static page. Next.js App Router, TypeScript and Tailwind CSS. React Three Fiber draws the glasses on the first screen and nothing else. The intro before it is plain WebGL, so it can start without waiting for a 3D library.
 
 ```bash
 npm install
@@ -31,9 +31,10 @@ npm test
 ## How the first screen works
 
 1. The portrait and the words come with the page. Nothing waits for 3D.
-2. Once the page has gone quiet, `components/film-scene.tsx` is fetched and lays the 3D glasses exactly over the ones in the photo. `lib/glasses.ts` holds their outline, their place in the photo and what happens at each point of the scroll.
-3. If WebGL is missing, drawn in software, too slow or interrupted, pictures tell the same story.
-4. With reduced motion or without JavaScript, the page shows the portrait and then those pictures, one below the other. The 3D code is never fetched.
+2. The intro lies over them for five and a half seconds: dust writes the name, then the title, then the portrait. `lib/particles.ts` draws it, and the four times at its top set the pace. `components/intro.tsx` decides when it plays: on every fresh visit to the top of the page, but not for links to a section, on the way back, with reduced motion or without a graphics card. Any click, key or scroll ends it. The words are the page's own: the first name from `lib/content.ts` and the title from `components/hero.tsx`. To switch it off, let `intro` start as `false` in `components/hero-film.tsx`.
+3. Once the page has gone quiet, `components/film-scene.tsx` is fetched and lays the 3D glasses exactly over the ones in the photo. `lib/glasses.ts` holds their outline, their place in the photo and what happens at each point of the scroll.
+4. If WebGL is missing, drawn in software, too slow or interrupted, pictures tell the same story.
+5. With reduced motion or without JavaScript, the page shows the portrait and then those pictures, one below the other. The 3D code is never fetched.
 
 The pictures, the share image and the touch icon are made from the 3D scene. After changing the portrait or the glasses, redraw them with the site running:
 

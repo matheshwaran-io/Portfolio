@@ -16,8 +16,37 @@ const goTo = (page: Page, p: number) =>
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
+  // The intro plays wherever the film does. Any key ends it.
+  await expect(page.locator(".intro:not([data-on])")).toHaveCount(0);
+  await page.keyboard.press("Shift");
   await expect(stage(page)).toHaveAttribute("data-view", /live|flat/);
   test.skip((await stage(page).getAttribute("data-view")) !== "live", "no graphics card");
+});
+
+test("the intro ends on the title by itself, and stays away from links to a section", async ({ page }) => {
+  const intro = page.locator(".intro");
+  await page.reload();
+  await expect(intro).toHaveAttribute("data-on");
+  // A browser that folds a bar away changes the size of the window. That is no reason to stop.
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width, height: height + 33 });
+  await page.waitForTimeout(700);
+  await expect(page.locator(".intro:not([data-open]) canvas:not([hidden])")).toHaveCount(1);
+  await expect(intro).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByText("Portfolio", { exact: true })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "View projects" })).toBeVisible();
+  await page.goto("/#work");
+  await page.reload();
+  // Less time than the intro would take.
+  await expect(intro).toHaveCount(0, { timeout: 2000 });
+  await expect(page.locator("#work")).toBeInViewport();
+});
+
+test("a rest before the first scroll is not taken for a slow device", async ({ page }) => {
+  await page.waitForTimeout(800);
+  await page.mouse.wheel(0, 260);
+  await page.waitForTimeout(1500);
+  await expect(stage(page)).toHaveAttribute("data-view", "live");
 });
 
 test("the words keep step with the glasses as the page scrolls", async ({ page }) => {

@@ -213,6 +213,9 @@ test.describe("when there is no 3D", () => {
       refused++;
       return route.abort();
     });
+    // The 3D is only asked for after the intro, which any key ends.
+    await page.locator(".intro[data-on]").waitFor();
+    await page.keyboard.press("Shift");
     await expect(page.locator('[data-stage][data-view="flat"]')).toBeVisible();
     expect(refused).toBeGreaterThan(0);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(person.name);
