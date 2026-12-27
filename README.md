@@ -1,42 +1,42 @@
-# Portfolio — Mathesh Waran R
+# Matheshwaran R, portfolio
 
-Built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, and Framer Motion. Fonts (JetBrains Mono + Inter) are self-hosted via `@fontsource`, so there's no external font request at runtime.
-
-## Before you deploy
-
-1. **Edit your contact details** in `src/lib/data.ts` — the `contact` object has placeholder email/GitHub/LinkedIn links. Replace them with your real ones.
-2. **Review the project copy** in `src/lib/data.ts` (`work` array) — statuses (`live` / `building` / `planning`) and one-line summaries were written from what's known about each project. Adjust anything that's since changed.
-3. Optionally swap the metadata in `src/app/layout.tsx` (page title/description) if you want different SEO copy.
-
-## Run locally
+One static page. Next.js App Router, TypeScript and Tailwind CSS. React Three Fiber draws the glasses on the first screen and nothing else.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Visit http://localhost:3000.
+## Changing things
 
-## Deploy
+- **Facts and copy**: `lib/content.ts` holds the projects, skills, dates and links. The About text is in `components/about.tsx`, the line beside the portrait in `components/hero.tsx`.
+- **Résumé**: put the file at `public/resume.pdf` and rebuild. The link appears in the contact section by itself.
+- **Site address**: set `NEXT_PUBLIC_SITE_URL` (for example `https://your-domain.com`) when building. Without it there is no canonical URL, and link previews look for the share image on `localhost` (Vercel fills in its own address).
+- **Away from keyboard**: K reads "Not decided yet" until you give it a `word` and `text` in `lib/content.ts`.
+- **Code in the lenses**: `content/code/<project>.txt`, copied from each repository. `=== 0.42` starts a column whose marked lines sit at that height of the screen. `>>` goes before and after the marked lines, and `…` shows where something was left out. Links to code point at each project's `commit` in `lib/content.ts`, so when you copy newer code, update the commit and the line numbers with it.
+- **Project screens**: `public/work/<project>-1200.avif` and `-2160.avif`, 16:10. They show sample data only.
+- **Certificate**: the copies in `public/proof` have the register number covered and the signatures softened. Do not replace them with the original.
 
-The fastest path is Vercel:
+## Checks
 
 ```bash
-npm install -g vercel
-vercel
+npm run lint
+npm test
 ```
 
-Or push this to a GitHub repo and import it at vercel.com/new — zero config needed, it's a standard Next.js app.
+`npm test` builds the site and runs the interaction tests against that build. On a new machine, run `npx playwright install chromium` first.
 
-## Structure
+## How the first screen works
 
-- `src/app/page.tsx` — assembles the page from section components
-- `src/components/` — Nav, Hero, Work, Stack, About, Contact, Footer
-- `src/lib/data.ts` — all editable content (projects, stack, contact info) lives here, separate from layout code
-- `src/app/globals.css` — design tokens (colors, fonts) as CSS variables feeding Tailwind's `@theme`
+1. The portrait and the words come with the page. Nothing waits for 3D.
+2. Once the page has gone quiet, `components/film-scene.tsx` is fetched and lays the 3D glasses exactly over the ones in the photo. `lib/glasses.ts` holds their outline, their place in the photo and what happens at each point of the scroll.
+3. If WebGL is missing, drawn in software, too slow or interrupted, pictures tell the same story.
+4. With reduced motion or without JavaScript, the page shows the portrait and then those pictures, one below the other. The 3D code is never fetched.
 
-## Design notes
+The pictures, the share image and the touch icon are made from the 3D scene. After changing the portrait or the glasses, redraw them with the site running:
 
-- Dark ink background (`#10151C`) with a warm brass signal color (`#E0A458`) used sparingly for the one "live" accent, plus a muted steel blue (`#5F8FB0`) for structural/status elements.
-- Display type is JetBrains Mono (self-hosted), body text is Inter — a deliberate technical/humanist pairing rather than a single default sans.
-- The only non-interactive animation is the one staggered hero reveal on load; everything else (the Work section's expand/collapse) only moves in response to a click.
+```bash
+node scripts/stills.mjs http://localhost:3000
+```
+
+`three` stays on 0.182 for now: newer versions log a deprecation warning with the current React Three Fiber.

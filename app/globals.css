@@ -1,0 +1,1713 @@
+@import "tailwindcss";
+
+@theme {
+  --color-page: #0a0b0d;
+  --color-raised: #131519;
+  --color-steel: #9aa1ab;
+  --color-silver: #c9ced5;
+  --color-snow: #f3f4f6;
+  --color-paper: #e9ebee;
+  --color-ink: #0c0e11;
+  --color-ink-soft: #525963;
+  /* The violet-blue glint of an anti-reflective lens. Only for focus, the current item and lens edges. */
+  --color-coat: #a19eff;
+  --color-coat-ink: #4440d8;
+
+  --font-sans: var(--font-mona), "Helvetica Neue", Arial, sans-serif;
+  --font-code: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Things settle the way a lens finds focus: quickly, then softly. */
+  --ease-focus: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    /* The page runs to the edges of a phone held sideways, and its content stays clear of the notch. */
+    --gutter: max(clamp(1.25rem, 4.6vw, 5.5rem), env(safe-area-inset-left), env(safe-area-inset-right));
+    -webkit-text-size-adjust: 100%;
+    background: var(--color-page);
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-snow);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* The page holds still while the index is open, and keeps the scrollbar's width so nothing shifts. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  ::selection {
+    background: var(--color-coat);
+    color: var(--color-page);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus, var(--color-coat));
+    outline-offset: 4px;
+  }
+
+  [data-ground="light"] {
+    --focus: var(--color-coat-ink);
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  /* Sections take programmatic focus after a jump from the index; the heading does not need a ring. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  main {
+    overflow-x: clip;
+  }
+}
+
+@utility display {
+  font-stretch: 114%;
+  font-weight: 480;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+@utility gutter {
+  padding-inline: var(--gutter);
+}
+
+@utility link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+  text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+  transition: text-decoration-color 0.25s;
+
+  &:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+@utility button {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  border-radius: 3px;
+  padding-inline: 1.4rem;
+  font-weight: 560;
+  cursor: pointer;
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    border-color 0.25s;
+}
+
+/* ---------- Header and index ---------- */
+
+/* One small bar. Clear over the portrait, solid once anything else can be under it. */
+.site-head {
+  position: fixed;
+  z-index: 40;
+  top: clamp(0.6rem, 1.8svh, 1rem);
+  right: var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  border-radius: 4px;
+  color: var(--color-snow);
+  --focus: var(--color-coat);
+  transition:
+    background-color 0.4s,
+    box-shadow 0.4s,
+    padding 0.6s var(--ease-focus);
+
+  &[data-solid],
+  html:has([data-stage]:not([data-beat="rest"])) & {
+    padding-inline: 1.15rem;
+    background: var(--color-raised);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+  }
+}
+
+/* Over the portrait the page already shows the name and an email button. */
+.site-name,
+.site-mail {
+  max-width: 0;
+  margin-right: -1.5rem;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    max-width 0.6s var(--ease-focus),
+    margin 0.6s var(--ease-focus),
+    opacity 0.4s,
+    visibility 0.4s;
+
+  [data-solid] > &,
+  html:has([data-stage]:not([data-beat="rest"])) & {
+    max-width: 11rem;
+    margin-right: 0;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  &:focus-visible {
+    overflow: visible;
+  }
+}
+
+.site-name {
+  font-weight: 560;
+  letter-spacing: -0.02em;
+
+  @media (max-width: 699px) {
+    display: none;
+  }
+}
+
+@utility head-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.45em;
+  font-weight: 560;
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.35em;
+  transition: text-decoration-color 0.25s;
+
+  &:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+/* Safari on phones shows the page under its toolbars, around whatever is laid over it. So the page goes once
+   the index covers it, and the index reaches under the toolbars too: without either, a strip of the page stays. */
+html:has(.index[open]) main {
+  visibility: hidden;
+  transition: visibility 0s 0.32s;
+}
+
+.index {
+  width: 100%;
+  max-width: none;
+  height: 100lvh;
+  max-height: none;
+  margin: 0;
+  color: var(--color-snow);
+  background: var(--color-page);
+  overflow: auto;
+
+  &::backdrop {
+    background: var(--color-page);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    opacity: 0;
+    transition:
+      opacity 0.32s,
+      overlay 0.32s allow-discrete,
+      display 0.32s allow-discrete;
+
+    &[open] {
+      opacity: 1;
+    }
+
+    @starting-style {
+      &[open] {
+        opacity: 0;
+      }
+    }
+  }
+}
+
+.index-row {
+  display: flex;
+  align-items: baseline;
+  margin-inline: -0.9rem;
+  border-radius: 4px;
+  padding: 0.7svh 0.9rem;
+  outline-offset: -2px;
+}
+
+.index-note {
+  margin-left: auto;
+  padding-left: 2rem;
+  color: var(--color-steel);
+  font-size: 1.1rem;
+  opacity: 0;
+  transition: opacity 0.3s;
+
+  @media (max-width: 899px) {
+    display: none;
+  }
+}
+
+.index-row:is(:hover, :focus-visible) .index-note,
+li[style*="--off:0"] .index-note {
+  opacity: 1;
+}
+
+/* The row being looked at is in focus. The rest fall away from it, never so far that they cannot be read. */
+.index li {
+  opacity: calc(1 - var(--off) * 0.13);
+  transition:
+    opacity 0.45s var(--ease-focus),
+    filter 0.45s var(--ease-focus);
+
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    filter: blur(calc(var(--off) * min(0.11svh, 0.09vw)));
+  }
+}
+
+/* Following a link inside the page: the view loses focus, and finds it again at the other end. */
+::view-transition-old(root) {
+  animation: lose-focus 0.3s ease-in both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: find-focus 0.75s var(--ease-focus) 0.22s both;
+  mix-blend-mode: normal;
+}
+
+::view-transition {
+  background: var(--color-page);
+}
+
+@keyframes lose-focus {
+  to {
+    filter: blur(18px);
+    opacity: 0;
+  }
+}
+
+@keyframes find-focus {
+  from {
+    filter: blur(26px);
+    opacity: 0;
+  }
+}
+
+/* Without scripts nothing can open the index, copy the address or fill in the letter. The plain links stay. */
+@media (scripting: none) {
+  .needs-script,
+  .letter > p {
+    display: none;
+  }
+
+  .site-head {
+    padding-inline: 1.15rem;
+    background: var(--color-raised);
+  }
+
+  .site-mail {
+    max-width: none;
+    margin: 0;
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+/* ---------- Hero ---------- */
+
+/* As tall as the screen gets when a phone hides its toolbars. The words keep clear of the toolbars by themselves. */
+.stage {
+  position: relative;
+  height: 100lvh;
+  min-height: 34rem;
+  overflow: clip;
+  background: var(--color-page);
+}
+
+.hero-photo {
+  --s: min(112svh, 76vw);
+  position: absolute;
+  width: var(--s);
+  max-width: none;
+  height: var(--s);
+  left: calc(66% - 0.518 * var(--s));
+  top: calc(39svh - 0.393 * var(--s));
+}
+
+.film {
+  position: absolute !important;
+  inset: 0;
+}
+
+.stage canvas {
+  opacity: 0;
+}
+
+.stage[data-view="live"] canvas {
+  opacity: 1;
+}
+
+.hero-copy {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+  min-height: 34rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: clamp(1.2rem, 3.4svh, 2.6rem);
+  opacity: calc(1 - var(--p, 0) * 12);
+  transform: translateY(calc(var(--p, 0) * -22svh));
+  pointer-events: none;
+
+  a,
+  p,
+  h1 {
+    pointer-events: auto;
+  }
+}
+
+/* Links nobody can see should not take focus. The heading stays, for those who are read the page. */
+.stage:not([data-beat="rest"]) .hero-actions {
+  visibility: hidden;
+}
+
+.hero-name {
+  order: 3;
+  width: fit-content;
+  margin: clamp(1.5rem, 9svh, 7rem) 0 0 -0.055em;
+  font-size: 11.9vw;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.hero-line {
+  max-width: 23ch;
+  font-size: clamp(1.3rem, min(2vw, 3.4svh), 2.3rem);
+  font-weight: 450;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: clamp(1.1rem, 3.2svh, 2rem);
+}
+
+/* Captions fade with the same number that moves the glasses. */
+.cap {
+  --low: calc(100lvh - 100svh);
+  position: absolute;
+  opacity: clamp(0, min((var(--p, 0) - var(--in)) * 24, (var(--out) - var(--p, 0)) * 24), 1);
+  pointer-events: none;
+}
+
+.cap-title {
+  font-size: clamp(1.35rem, 2vw, 2.2rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.cap-turn {
+  inset: auto 0 calc(var(--low) + 8svh);
+  text-align: center;
+}
+
+.cap-left,
+.cap-right {
+  bottom: calc(var(--low) + 7svh);
+  width: 36%;
+}
+
+.cap-hint,
+.cap-title + p {
+  color: var(--color-steel);
+}
+
+.cap-hint {
+  margin-top: 0.5rem;
+
+  .stage:not([data-view="live"]) & {
+    display: none;
+  }
+}
+
+.cap-left {
+  left: 11.6%;
+  color: var(--color-ink);
+
+  .cap-title + p {
+    color: var(--color-ink-soft);
+  }
+}
+
+.cap-right {
+  left: 56.8%;
+}
+
+.flat {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background: var(--color-page);
+  opacity: clamp(0, (var(--p, 0) - 0.18) * 9, 1);
+
+  img {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 47%;
+    opacity: clamp(0, (var(--p, 0) - 0.5) * 10, 1);
+  }
+
+  .glasses {
+    object-fit: contain;
+    opacity: clamp(0, min((var(--p, 0) - 0.27) * 14, (0.5 - var(--p, 0)) * 14), 1);
+  }
+
+  .stage:not([data-view="live"], [data-beat="rest"]) & {
+    display: block;
+  }
+}
+
+.both {
+  display: grid;
+  gap: 1.5rem 0;
+  padding-bottom: 3rem;
+
+  img {
+    width: 100%;
+    height: auto;
+  }
+
+  figcaption {
+    padding: 1rem var(--gutter);
+  }
+}
+
+/* A wide screen has room for both lenses in one picture. */
+@media (min-aspect-ratio: 85/100) {
+  .flat :is(.film-left, .film-right),
+  .both figure + figure img {
+    display: none;
+  }
+
+  .both {
+    grid-template-columns: 1fr 1fr;
+
+    figure:first-child {
+      display: contents;
+    }
+
+    picture {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* The film needs a script and the wish for motion. Without either, the hero is one still screen and one picture. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .hero {
+    height: 540svh;
+  }
+
+  .stage {
+    position: sticky;
+    top: 0;
+    touch-action: pan-y;
+  }
+
+  /* The next section slides over the last frame. */
+  .hero + * {
+    margin-top: -100lvh;
+  }
+
+  .both {
+    display: none;
+  }
+}
+
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .cap {
+    display: none;
+  }
+}
+
+/* A low screen, such as a phone held sideways: the name gives way so that everything fits. There is no room
+   under the lenses for captions, which only repeat the line next to the portrait. */
+@media (max-height: 33.9rem) and (min-aspect-ratio: 85/100) {
+  .stage,
+  .hero-copy {
+    min-height: 0;
+  }
+
+  .hero-name {
+    font-size: min(11.9vw, 26svh);
+  }
+
+  .cap-left,
+  .cap-right {
+    display: none;
+  }
+}
+
+/* An upright screen: the portrait on top, the words under it. */
+@media (max-aspect-ratio: 85/100) {
+  .hero-photo {
+    --s: min(148vw, 82svh);
+    left: calc(50% - 0.518 * var(--s));
+    top: calc(31svh - 0.393 * var(--s));
+  }
+
+  .hero-name {
+    order: 0;
+    margin-top: 0;
+    font-size: 11.3vw;
+  }
+
+  .hero-line {
+    max-width: 26ch;
+    margin-top: 0.5rem;
+    font-size: clamp(1.15rem, 5vw, 2rem);
+  }
+
+  .cap-left,
+  .cap-right {
+    inset: auto clamp(1.25rem, 5vw, 5rem) calc(var(--low) + 9svh);
+    width: auto;
+  }
+
+  .flat .film-wide {
+    display: none;
+  }
+
+  /* From lens to lens sideways, as the camera moves in 3D. The pictures meet in the middle of the bridge. */
+  .flat {
+    --slide: clamp(0, (var(--p, 0) - 0.7) * 10, 1);
+  }
+
+  .flat .film-left {
+    transform: translateX(calc(var(--slide) * -100%));
+  }
+
+  .flat .film-right {
+    transform: translateX(calc((1 - var(--slide)) * 100%));
+  }
+
+  .flat .glasses {
+    inset-inline: -14%;
+    width: 128%;
+  }
+
+  .both img {
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: 50% 40%;
+  }
+
+  /* One lens at a time, so one caption at a time. */
+  .cap-left {
+    --in: 0.61 !important;
+    --out: 0.735 !important;
+  }
+
+  .cap-right {
+    --in: 0.775 !important;
+  }
+}
+
+/* ---------- Sections ---------- */
+
+.section {
+  --air: clamp(6rem, 17svh, 11rem);
+  position: relative;
+  padding-block: var(--air);
+
+  [data-ground="light"] + &[data-ground="light"] {
+    /* Overlapping by a pixel closes the hairline Safari leaves between two sections. */
+    margin-top: -1px;
+    padding-top: 0;
+    /* A link has to put this heading where it puts the others: clear of the floating bar. */
+    scroll-margin-top: var(--air);
+  }
+}
+
+.section-head {
+  display: grid;
+  gap: 1.5rem 4vw;
+  align-items: end;
+
+  h2 {
+    font-size: clamp(2.9rem, 7.6vw, 8.4rem);
+  }
+
+  @media (min-width: 900px) {
+    grid-template-columns: 1.5fr 1fr;
+  }
+}
+
+.section-lead {
+  max-width: 34ch;
+  color: var(--color-steel);
+  font-size: clamp(1.15rem, 1.5vw, 1.5rem);
+  line-height: 1.4;
+  text-wrap: pretty;
+
+  [data-ground="light"] & {
+    color: var(--color-ink-soft);
+  }
+}
+
+/* Headings come into focus as they come into view. Without scroll-driven animations they are simply sharp. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .focus-in {
+      animation: focus-in linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 34%;
+
+      /* Lines this tight let a "y" hang out of its box, where Safari cuts it off while the blur is on. */
+      &:is(h2, h3) {
+        margin-bottom: -0.16em;
+        padding-bottom: 0.16em;
+      }
+    }
+  }
+}
+
+@keyframes focus-in {
+  from {
+    filter: blur(0.16em);
+    opacity: 0.25;
+  }
+}
+
+/* ---------- A picture with a lens on it ---------- */
+
+.plate {
+  container-type: inline-size;
+}
+
+.plate-window {
+  --w: max(100cqw, var(--least, 0px));
+  --h: calc(var(--w) * var(--ratio));
+  --window: min(var(--h), 118cqw);
+  --lens: var(--lens-size, min(var(--w) * 0.36, 94cqw));
+  position: relative;
+  height: var(--window);
+  overflow: clip;
+  border-radius: 6px;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.sheet {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--w);
+  height: var(--h);
+
+  > img:first-child {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.lens,
+.behind,
+.rim {
+  position: absolute;
+  inset: 0 auto auto 0;
+  will-change: transform;
+}
+
+.lens {
+  width: var(--lens);
+  height: calc(var(--lens) * 0.81);
+  overflow: hidden;
+  clip-path: url(#lens-shape);
+
+  /* The coating: a trace of violet along the top edge, and a little less light towards the rim. */
+  &::after {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(80% 60% at 30% -12%, rgb(139 132 255 / 0.3), transparent 70%), radial-gradient(closest-side, transparent 78%, rgb(0 0 0 / 0.28) 100%);
+    content: "";
+  }
+}
+
+.behind {
+  width: calc(var(--w) * var(--zoom, 1));
+  height: calc(var(--h) * var(--zoom, 1));
+}
+
+.rim {
+  width: calc(var(--lens) * 1.16);
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+}
+
+/* ---------- Projects ---------- */
+
+.case {
+  padding-top: clamp(5rem, 16svh, 10rem);
+}
+
+.case-head {
+  display: grid;
+  gap: 1.25rem 4vw;
+  align-items: end;
+  margin-bottom: clamp(1.75rem, 4.5svh, 3.25rem);
+
+  h3 {
+    font-size: clamp(2.5rem, 5.4vw, 6rem);
+  }
+
+  @media (min-width: 900px) {
+    grid-template-columns: 1.5fr 1fr;
+  }
+}
+
+.case-summary {
+  font-size: clamp(1.15rem, 1.5vw, 1.5rem);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.case-plate {
+  /* The screens stay readable on a phone: the picture keeps this width and slides under the lens. */
+  --least: 1080px;
+
+  .behind {
+    background: #0b0c0f;
+  }
+
+  pre {
+    position: absolute;
+    top: calc(var(--w) * var(--top));
+    left: calc(var(--w) * 0.052);
+    width: calc(var(--w) * 0.288);
+    overflow: hidden;
+    color: var(--color-silver);
+    font: 400 calc(var(--w) * 0.0108) / calc(var(--w) * 0.0173) var(--font-code);
+    letter-spacing: -0.01em;
+    white-space: pre;
+
+    &:nth-of-type(2) {
+      left: calc(var(--w) * 0.372);
+    }
+
+    &:nth-of-type(3) {
+      left: calc(var(--w) * 0.69);
+    }
+
+    span {
+      display: block;
+      opacity: 0.62;
+    }
+
+    [data-key] {
+      background: linear-gradient(90deg, rgb(139 136 255 / 0.2), rgb(139 136 255 / 0) 96%);
+      opacity: 1;
+    }
+
+    em,
+    b,
+    i {
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    em {
+      color: #aba8ff;
+    }
+
+    b {
+      color: #fff;
+    }
+
+    i {
+      color: #858d97;
+    }
+  }
+}
+
+.stops {
+  display: grid;
+  gap: 2.25rem clamp(1.5rem, 3vw, 3.5rem);
+  margin-top: clamp(1.5rem, 3.6svh, 2.5rem);
+
+  @media (min-width: 800px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  li {
+    position: relative;
+    padding-top: 1.1rem;
+    border-top: 1px solid rgb(255 255 255 / 0.16);
+
+    &::before {
+      position: absolute;
+      inset: -1px 0 auto;
+      height: 1px;
+      background: var(--color-coat);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.7s var(--ease-focus);
+      content: "";
+    }
+
+    &[data-on]::before {
+      transform: none;
+    }
+  }
+
+  button {
+    display: block;
+    width: 100%;
+    padding-block: 0.3rem;
+    font-size: clamp(1.2rem, 1.45vw, 1.45rem);
+    font-weight: 520;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    text-align: left;
+    text-wrap: balance;
+    cursor: pointer;
+    transition: color 0.25s;
+
+    &:hover {
+      color: var(--color-coat);
+    }
+  }
+
+  p {
+    margin-top: 0.35rem;
+    color: var(--color-steel);
+    text-wrap: pretty;
+  }
+}
+
+.file {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-top: 0.2rem;
+  color: var(--color-silver);
+  font: 400 0.92rem / 1.4 var(--font-code);
+  text-decoration: underline;
+  text-decoration-color: rgb(255 255 255 / 0.28);
+  text-underline-offset: 0.35em;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    text-decoration-color: currentcolor;
+  }
+}
+
+.case-foot {
+  display: grid;
+  gap: 0.5rem 4vw;
+  margin-top: clamp(1.5rem, 4svh, 2.75rem);
+
+  @media (min-width: 900px) {
+    grid-template-columns: 1.5fr 1fr;
+  }
+
+  details {
+    grid-column: 1 / -1;
+  }
+
+  summary {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.6em;
+    font-weight: 560;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: "+";
+      font-weight: 400;
+      font-size: 1.3em;
+      line-height: 1;
+    }
+  }
+
+  details[open] summary::after {
+    content: "–";
+  }
+
+  dl {
+    display: grid;
+    gap: 1.5rem clamp(1.5rem, 3vw, 3.5rem);
+    padding-block: 0.75rem 1rem;
+
+    @media (min-width: 800px) {
+      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    }
+  }
+
+  dt {
+    color: var(--color-steel);
+  }
+
+  dd {
+    margin-top: 0.2rem;
+    text-wrap: pretty;
+  }
+}
+
+.case-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  font-weight: 560;
+}
+
+/* ---------- About ---------- */
+
+.statement {
+  max-width: 23ch;
+  font-size: clamp(2.15rem, 5.2vw, 5.8rem);
+  line-height: 1.04;
+  text-wrap: pretty;
+  view-timeline: --statement;
+
+  span span {
+    display: inline-block;
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+      span span {
+        animation: focus-in linear both;
+        animation-timeline: --statement;
+        animation-range: cover calc(16% + var(--i) * 1%) cover calc(27% + var(--i) * 1%);
+      }
+    }
+  }
+}
+
+.about {
+  display: grid;
+  gap: 2.5rem 6vw;
+  align-items: end;
+  margin-top: clamp(4rem, 14svh, 9rem);
+
+  img {
+    width: 100%;
+    max-width: 30rem;
+    height: auto;
+    border-radius: 4px;
+  }
+
+  > div {
+    max-width: 38rem;
+    font-size: clamp(1.15rem, 1.35vw, 1.4rem);
+    line-height: 1.5;
+
+    > p + p {
+      margin-top: 1.1em;
+    }
+  }
+
+  @media (min-width: 800px) {
+    grid-template-columns: 5fr 7fr;
+  }
+}
+
+.facts {
+  margin-top: 2.5rem;
+  border-top: 1px solid rgb(12 14 17 / 0.18);
+  font-size: 1.0625rem;
+
+  div {
+    display: grid;
+    grid-template-columns: 6.6rem 1fr;
+    gap: 1rem;
+    padding-block: 0.7rem;
+    border-bottom: 1px solid rgb(12 14 17 / 0.18);
+  }
+
+  dt {
+    color: var(--color-ink-soft);
+  }
+}
+
+/* ---------- Skills ---------- */
+
+.matrix {
+  width: 100%;
+  /* Never less than what the head of the table covers above itself. */
+  margin-top: clamp(4.2rem, 8svh, 5rem);
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+
+  th {
+    font-weight: inherit;
+  }
+
+  /* Pinned cell by cell. Safari on phones gives its toolbars the colour of a pinned row, and leaves it there
+     when the row has gone. */
+  thead > tr > * {
+    position: sticky;
+    z-index: 2;
+    top: 3.9rem;
+    background: var(--color-paper);
+    box-shadow:
+      0 -3.9rem 0 var(--color-paper),
+      0 1px 0 rgb(12 14 17 / 0.14);
+  }
+
+  thead td {
+    width: 26%;
+  }
+
+  thead th {
+    padding: 1.1rem 0 0.8rem;
+    font-weight: 560;
+    vertical-align: bottom;
+  }
+
+  .layer {
+    padding: 2.4rem 0 0.5rem;
+    color: var(--color-ink-soft);
+  }
+
+  tbody tr + tr > * {
+    height: 3rem;
+    border-top: 1px solid rgb(12 14 17 / 0.14);
+    transition: opacity 0.3s;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 1px solid rgb(12 14 17 / 0.14);
+  }
+
+  th[scope="row"] {
+    font-size: 1.3rem;
+    font-weight: 480;
+    letter-spacing: -0.02em;
+  }
+
+  .none {
+    color: var(--color-ink-soft);
+  }
+
+  a,
+  .hollow {
+    position: relative;
+    display: inline-flex;
+    min-width: 2.75rem;
+    height: 2.95rem;
+    align-items: center;
+    outline-offset: -3px;
+  }
+
+  .hollow path {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 0.11;
+  }
+}
+
+.mark {
+  width: 1.45rem;
+  height: 1.17rem;
+  overflow: visible;
+  fill: url(#coated);
+  transition: opacity 0.3s;
+}
+
+.proof-file {
+  position: absolute;
+  left: 0;
+  font: 400 0.86rem / 1.2 var(--font-code);
+  letter-spacing: -0.02em;
+  text-decoration: underline;
+  text-decoration-color: rgb(12 14 17 / 0.3);
+  text-underline-offset: 0.35em;
+  white-space: nowrap;
+  opacity: 0;
+  filter: blur(5px);
+  transition:
+    opacity 0.3s,
+    filter 0.45s var(--ease-focus);
+}
+
+/* Look at one skill and its files come into focus, while the other rows step back. */
+@media (min-width: 1000px) {
+  .matrix {
+    &:has(tbody tr + tr:is(:hover, :focus-within)) tbody tr + tr:not(:hover, :focus-within) > * {
+      opacity: 0.32;
+    }
+
+    tr:is(:hover, :focus-within) a {
+      .mark {
+        opacity: 0;
+      }
+
+      .proof-file {
+        opacity: 1;
+        filter: none;
+      }
+    }
+
+    a:hover .proof-file {
+      color: var(--color-coat-ink);
+      text-decoration-color: currentcolor;
+    }
+  }
+}
+
+@media (max-width: 999px) {
+  .matrix {
+    thead td {
+      width: 38%;
+    }
+
+    thead th {
+      height: 7.4rem;
+      padding: 0 0 0.6rem;
+
+      span {
+        display: inline-block;
+        font-size: 0.95rem;
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        white-space: nowrap;
+      }
+    }
+
+    th[scope="row"] {
+      font-size: 1.05rem;
+    }
+
+    .proof-file {
+      display: none;
+    }
+  }
+}
+
+/* ---------- Experience and education ---------- */
+
+.axis,
+.journey li {
+  --lane: 54%;
+}
+
+.axis {
+  position: relative;
+  height: 2rem;
+  margin-top: clamp(2.5rem, 8svh, 5rem);
+  color: var(--color-ink-soft);
+  span {
+    position: absolute;
+    transform: translateX(-50%);
+
+    &:first-child {
+      transform: none;
+    }
+
+    &:last-child {
+      transform: translateX(-100%);
+    }
+  }
+}
+
+.journey li {
+  position: relative;
+  display: grid;
+  gap: 0.4rem 4%;
+  align-items: start;
+  padding-block: 1.8rem 2.2rem;
+  border-top: 1px solid rgb(12 14 17 / 0.18);
+
+  h3 {
+    font-size: clamp(1.35rem, 1.9vw, 1.95rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+
+  h3 + p {
+    margin-top: 0.3rem;
+  }
+
+  .text-ink-soft {
+    max-width: 36ch;
+    margin-top: 0.5rem;
+  }
+}
+
+.lane {
+  /* One line per year, shared by all rows. */
+  background: repeating-linear-gradient(90deg, rgb(12 14 17 / 0.13) 0 1px, transparent 1px calc((100% - 1px) / 6));
+
+  i {
+    position: absolute;
+    top: 0.95rem;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--color-ink);
+
+    &[data-point] {
+      width: 11px !important;
+      height: 11px;
+      margin: -3px 0 0 -5px;
+      border-radius: 50%;
+    }
+  }
+
+  li:first-child & i {
+    background: var(--color-coat-ink);
+  }
+}
+
+@media (min-width: 900px) {
+  .axis {
+    width: var(--lane);
+    margin-left: auto;
+  }
+
+  .journey li {
+    grid-template-columns: 1fr var(--lane);
+
+    .lane {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: var(--lane);
+
+      i {
+        top: 2.35rem;
+      }
+    }
+  }
+}
+
+@media (max-width: 899px) {
+  .lane {
+    position: relative;
+    height: 2rem;
+    margin-top: 0.5rem;
+  }
+
+  /* There is no room for seven years side by side. */
+  .axis span:nth-child(even) {
+    display: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lane i:not([data-point]) {
+      transform-origin: left;
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 38%;
+    }
+  }
+}
+
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- What I can build ---------- */
+
+.build {
+  margin-top: clamp(4.8rem, 8svh, 5rem);
+
+  @media (min-width: 900px) {
+    display: grid;
+    grid-template-columns: 6fr 5fr;
+    gap: 6vw;
+    align-items: start;
+  }
+}
+
+/* The screens stay in sight while the list goes by. */
+.screens {
+  position: sticky;
+  z-index: 1;
+  top: 4.4rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(0.5rem, 1.1vw, 1rem);
+  overflow: clip;
+
+  li {
+    overflow: hidden;
+    border-radius: 4px;
+    outline: 1px solid rgb(12 14 17 / 0.1);
+    outline-offset: -1px;
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    opacity: 0.4;
+    filter: blur(clamp(3px, 0.5vw, 7px));
+    transform: scale(1.06);
+    transition:
+      opacity 0.6s var(--ease-focus),
+      filter 0.6s var(--ease-focus),
+      transform 0.6s var(--ease-focus);
+  }
+
+  [data-on] img {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+
+  @media (min-width: 900px) {
+    top: calc(50svh - 17vw);
+  }
+
+  /* Pinned one by one, for the same reason as the head of the skills table. Each covers the space around it,
+     and the first two the space above, or the list would show through while it passes. */
+  @media (max-width: 899px) {
+    --tile: calc((50vw - var(--gutter) - 0.25rem) * 0.625);
+    display: contents;
+
+    li {
+      position: sticky;
+      z-index: 1;
+      top: 4.4rem;
+      float: left;
+      width: calc(50% - 0.25rem);
+      margin-bottom: 0.5rem;
+      background: var(--color-paper);
+      box-shadow:
+        0 0 0 0.5rem var(--color-paper),
+        0 -4.4rem 0 0.5rem var(--color-paper);
+    }
+
+    li:nth-child(odd) {
+      margin-right: 0.5rem;
+    }
+
+    li:nth-child(n + 3) {
+      top: calc(4.9rem + var(--tile));
+      box-shadow: 0 0 0 0.5rem var(--color-paper);
+    }
+
+    + ul {
+      padding-top: 1.5rem;
+      clear: both;
+    }
+  }
+}
+
+.offer {
+  padding-block: clamp(1.75rem, 6svh, 3.5rem);
+  border-top: 1px solid rgb(12 14 17 / 0.18);
+
+  &:last-child {
+    border-bottom: 1px solid rgb(12 14 17 / 0.18);
+  }
+
+  h3 {
+    font-size: clamp(1.9rem, 3vw, 3.4rem);
+  }
+
+  p {
+    max-width: 38ch;
+    margin-top: 0.9rem;
+    font-size: clamp(1.1rem, 1.25vw, 1.3rem);
+    text-wrap: pretty;
+  }
+}
+
+.offer .offer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.4rem;
+  font-size: 1.0625rem;
+
+  a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+  }
+}
+
+/* ---------- Learning and proof ---------- */
+
+.certificate {
+  display: grid;
+  gap: 2rem 4vw;
+  align-items: end;
+  margin-top: clamp(2.5rem, 8svh, 5rem);
+
+  @media (min-width: 1000px) {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+.certificate-plate {
+  /* Together these fit the name and both dates of the internship into the lens. */
+  --zoom: 1.48;
+  --lens-size: 46cqw;
+
+  .plate-window {
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(12 14 17 / 0.12);
+  }
+
+  .behind {
+    background: #fff;
+  }
+
+  /* On white paper the coating is all that shows there is glass. */
+  .lens::after {
+    background:
+      radial-gradient(80% 60% at 30% -12%, rgb(139 132 255 / 0.3), transparent 70%), radial-gradient(closest-side, transparent 80%, rgb(12 14 17 / 0.16) 100%);
+  }
+
+  @media (max-width: 699px) {
+    --zoom: 2.15;
+    --lens-size: 66cqw;
+  }
+}
+
+.certificate-quote {
+  font-size: clamp(1.6rem, 2.1vw, 2.3rem);
+  font-weight: 480;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+  text-wrap: pretty;
+  hanging-punctuation: first;
+}
+
+.proofs {
+  margin-top: clamp(3rem, 9svh, 6rem);
+
+  > div {
+    display: grid;
+    border-top: 1px solid rgb(12 14 17 / 0.18);
+    padding-block: 0.6rem;
+
+    @media (min-width: 900px) {
+      grid-template-columns: 1fr 2fr;
+      gap: 4vw;
+    }
+  }
+
+  > div:last-child {
+    border-bottom: 1px solid rgb(12 14 17 / 0.18);
+  }
+
+  dt {
+    padding-block: 0.6rem;
+    color: var(--color-ink-soft);
+  }
+
+  li {
+    display: grid;
+    align-items: baseline;
+    padding-block: 0.6rem;
+
+    > :first-child {
+      width: fit-content;
+      font-weight: 560;
+    }
+
+    @media (min-width: 700px) {
+      grid-template-columns: 2fr 3fr;
+      gap: 2rem;
+    }
+  }
+}
+
+/* ---------- Away from keyboard ---------- */
+
+.away {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4vw;
+  margin-top: clamp(2.5rem, 8svh, 5rem);
+
+  li {
+    border-top: 1px solid rgb(255 255 255 / 0.16);
+    padding-top: 1rem;
+  }
+
+  span {
+    display: block;
+    margin-left: -0.05em;
+    font-size: clamp(5rem, 26vw, 27rem);
+    line-height: 0.9;
+    transition: filter 0.6s var(--ease-focus);
+  }
+
+  p {
+    margin-top: 1rem;
+    font-size: clamp(1.15rem, 1.5vw, 1.5rem);
+  }
+
+  b {
+    display: block;
+    font-weight: 560;
+  }
+
+  [data-blank] {
+    color: var(--color-steel);
+
+    @media not (forced-colors: active) {
+      span {
+        filter: blur(0.075em);
+      }
+    }
+  }
+}
+
+/* ---------- Contact ---------- */
+
+.contact {
+  overflow: clip;
+  padding-top: clamp(6rem, 17svh, 11rem);
+
+  h2 {
+    font-size: clamp(3.4rem, 11.2vw, 13rem);
+  }
+}
+
+/* The picture's own margin is part of the page's ground, so it may run past the edges. */
+.contact-glasses {
+  width: 136%;
+  max-width: none;
+  height: auto;
+  margin: -6% 0 -8% -22%;
+}
+
+@media (min-width: 900px) {
+  .contact-body {
+    display: grid;
+    grid-template-columns: 11fr 9fr;
+    align-items: center;
+    margin-top: clamp(2rem, 7svh, 5rem);
+  }
+
+  .contact-glasses {
+    order: 1;
+    width: 166%;
+    margin: 0 0 0 -34%;
+  }
+}
+
+.letter {
+  position: relative;
+  z-index: 1;
+
+  > p {
+    max-width: 24ch;
+    font-size: clamp(1.6rem, 3.1vw, 3.5rem);
+    font-weight: 450;
+    letter-spacing: -0.03em;
+    line-height: 1.42;
+  }
+
+  input {
+    min-width: 6ch;
+  }
+
+  input,
+  select {
+    max-width: 100%;
+    border-bottom: 1px solid rgb(255 255 255 / 0.4);
+    border-radius: 0;
+    padding: 0 0.1em;
+    background: transparent;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: 1.2;
+    field-sizing: content;
+    transition: border-color 0.25s;
+
+    &:hover {
+      border-color: var(--color-snow);
+    }
+
+    &:focus {
+      border-color: var(--color-coat);
+      box-shadow: 0 1px 0 var(--color-coat);
+      outline: none;
+    }
+
+    @supports not (field-sizing: content) {
+      width: 9.5ch;
+    }
+  }
+
+  ::placeholder {
+    color: var(--color-steel);
+    opacity: 1;
+  }
+
+  /* With its own arrow Safari makes this taller than the fields beside it, and the line under it drops. */
+  select {
+    padding-right: 0.8em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none' stroke='%23c9ced5' stroke-width='1.1'%3E%3Cpath d='m1 .8 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 0.12em top 54% / 0.46em;
+    appearance: none;
+    cursor: pointer;
+
+    option {
+      color: var(--color-ink);
+      background: #fff;
+      font-size: 1rem;
+    }
+  }
+}
+
+.letter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  margin-top: clamp(1.75rem, 5svh, 3rem);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 3rem;
+  margin-top: clamp(4rem, 14svh, 9rem);
+  border-top: 1px solid rgb(255 255 255 / 0.16);
+  padding-block: 1.25rem 1.75rem;
+  color: var(--color-silver);
+
+  p:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.75rem;
+  }
+
+  a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+  }
+}

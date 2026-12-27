@@ -1,0 +1,109 @@
+=== 0.62
+// src/lib/seat-ops.ts
+/** Thrown when a seat ran out between the
+…
+export class SeatTakenError extends Error {
+  constructor(readonly electiveId: string,
+    name: string) {
+    super(`The last seat in ${name} was just taken. Please choose another elective.`);
+  }
+}
+
+/**
+ …
+ * and each successful take rewrites the counter from the real count.
+ */
+export async function takeSeat(
+  tx: Tx,
+  elective: ElectiveRow,
+  sectionId: string | null) {
+  const taken =
+    await confirmedBySection(tx, elective.id);
+>>
+  const remaining = Math.min(
+    elective.availableSeats,
+    elective.maxSeats - taken.total);
+  if (remaining <= 0)
+    throw new SeatTakenError(
+      elective.id, elective.name);
+>>
+  …
+  await tx
+    .update(electives)
+    .set({ availableSeats: remaining - 1,
+      isFull: remaining - 1 <= 0,
+      updatedAt: new Date() })
+    .where(eq(electives.id, elective.id));
+=== 0.6
+// src/app/actions/register.ts
+await db.transaction(async (tx) => {
+  const [existingReg] = await tx
+    .select()
+    .from(registrations)
+    .where(and(
+      eq(registrations.studentId, studentId),
+      eq(registrations.eventId, eventId)))
+    .limit(1)
+    .for("update");
+  …
+  // Lock chosen electives in a stable order so
+  …
+>>
+  const ordered = [...selections].sort((a, b) =>
+    a.electiveId.localeCompare(b.electiveId));
+  const lockedElectives = await tx
+    .select()
+    .from(electives)
+    .where(inArray(electives.id,
+      ordered.map((s) => s.electiveId)))
+    .orderBy(asc(electives.id))
+    .for("update");
+>>
+  const lockedById = new Map(
+    lockedElectives.map((e) => [e.id, e]));
+  …
+  for (const sel of ordered) {
+    const elective =
+      lockedById.get(sel.electiveId);
+    if (!elective || !elective.isActive) {
+      throw new RegistrationRuleError(…);
+    }
+    …
+    await takeSeat(
+      tx, elective, student.sectionId);
+=== 0.5
+// src/lib/auth.ts
+const cookieStore = await cookies();
+const token =
+  cookieStore.get("electify_session")?.value;
+if (!token) return null;
+const session = await verifyJWT(token);
+if (!session) return null;
+
+// Enforce single session per login: the token's session id must match the
+…
+let revoked = false;
+…
+  if (!userRecord || !userRecord.isActive) {
+    revoked = true;
+  } else if (session.role === "STUDENT") {
+    …
+>>
+    if (!session.sessionId
+      || !userRecord.currentSessionId
+      || userRecord.currentSessionId
+        !== session.sessionId) {
+      revoked = true;
+    }
+>>
+  }
+…
+if (revoked) {
+  // Superseded by another sign-in, or deactivated. Cookies can only be
+  …
+  if (!clearSessionCookies(cookieStore))
+    redirect("/login?expired=1");
+  return null;
+}
+…
+session.name = cleanDisplayName(session.name);

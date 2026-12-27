@@ -1,0 +1,130 @@
+=== 0.42
+// auth/roles/roles.decorator.ts
+import { SetMetadata } from '@nestjs/common';
+import { Role } from './role.enum';
+
+export const ROLES_KEY = 'roles';
+export const Roles = (...roles: Role[]) =>
+  SetMetadata(ROLES_KEY, roles);
+
+// admin/audit.controller.ts
+@Controller('admin/audit')
+>>
+@UseGuards(SupabaseAuthGuard, RolesGuard)
+@Roles(Role.INSTITUTE_ADMIN)
+>>
+export class AdminAuditController {
+  …
+
+// auth/roles/roles.guard.ts
+const hasRole =
+  requiredRoles.includes(user.role as Role);
+>>
+if (!hasRole) {
+  throw new ForbiddenException(
+    `Access denied. Requires role: ${
+      requiredRoles.join(' or ')}`);
+}
+>>
+return true;
+
+// auth/supabase.guard.ts
+const request =
+  context.switchToHttp().getRequest();
+const authHeader =
+  request.headers['authorization'];
+
+let token = '';
+if (authHeader &&
+    authHeader.startsWith('Bearer ')) {
+  token = authHeader.substring(7);
+}
+
+if (!token) {
+  throw new UnauthorizedException(
+    'Authorization Bearer ID token is required.');
+}
+=== 0.6
+// supervisor-requests/requests.service.ts
+async approveRequest(
+  supervisorId: string, requestId: string) {
+  const request = await this.prisma
+    .scholarSupervisorRequest.findUnique({
+      where: { id: requestId },
+      include: { scholar: true }
+    });
+  …
+  const updatedReq = await
+    this.prisma.$transaction(async (tx) => {
+    …
+    const maxScholars = supProfile?.maxScholars
+      ?? MAX_SCHOLARS_PER_SUPERVISOR;
+    if (activeScholarCount >= maxScholars) {
+      throw new BadRequestException(…);
+    }
+    …
+>>
+    const req =
+      await tx.scholarSupervisorRequest.update({
+        where: { id: requestId },
+        data: {
+          status: RequestStatus.APPROVED,
+          respondedAt: new Date(),
+        },
+      });
+>>
+    …
+>>
+    await tx.user.update({
+      where: { id: request.scholarId },
+      data: {
+        status: UserStatus.ACTIVE,
+        approved: true,
+        supervisorId,
+>>
+        …
+      },
+    });
+
+    return req;
+  });
+=== 0.45
+// admin/audit-helper.ts
+async log(params: CreateAuditLogParams) {
+  …
+  return await this.prisma.auditLog.create({
+    data: {
+      actorId: params.actorId || null,
+      actorEmail: params.actorEmail || null,
+>>
+      actorName: params.actorName || null,
+      actorRole: params.actorRole || null,
+>>
+      …
+>>
+      action: params.action,
+      targetId: params.targetId || null,
+      targetType: params.targetType || null,
+>>
+      category: params.category
+        || 'GOVERNANCE',
+      severity: params.severity || 'LOW',
+      details: params.details || null,
+>>
+      previousState: params.previousState
+        ? params.previousState : undefined,
+      newState: params.newState
+        ? params.newState : undefined,
+>>
+      …
+      ipAddress: params.ipAddress || null,
+      userAgent: params.userAgent || null,
+    },
+  });
+  …
+  this.logger.error(
+    `Failed to write immutable audit log: ${
+      err.message}`, err.stack);
+  …
+  return null;
+}
