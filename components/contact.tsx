@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { person } from "@/lib/content";
 import { mailto, message, topics, type Topic } from "@/lib/message";
+import { ResumeActions } from "./resume-viewer";
 
 export function Contact({ hasResume }: { hasResume: boolean }) {
   const [name, setName] = useState("");
@@ -54,6 +55,12 @@ export function Contact({ hasResume }: { hasResume: boolean }) {
                 <button type="button" onClick={copy} className="link needs-script min-h-11 cursor-pointer px-2">
                   <span aria-live="polite">{note || "Copy"}</span>
                 </button>
+                <span className="contact-meta block text-silver">
+                  <a href={person.phoneHref} className="link whitespace-nowrap">
+                    {person.phone}
+                  </a>{" "}
+                  · {person.location}
+                </span>
               </p>
             </div>
           </div>
@@ -63,12 +70,9 @@ export function Contact({ hasResume }: { hasResume: boolean }) {
           <p>
             {person.name}, {person.role}
           </p>
-          <p>
-            {hasResume && (
-              <a className="link" href="/resume.pdf">
-                Résumé
-              </a>
-            )}
+          {/* Not a paragraph: the résumé viewer brings a dialog, and browsers end a paragraph there. */}
+          <div>
+            {hasResume && <ResumeActions />}
             <a className="link" href={person.github}>
               GitHub
             </a>
@@ -78,7 +82,7 @@ export function Contact({ hasResume }: { hasResume: boolean }) {
             <a className="link" href="#top">
               Back to the top
             </a>
-          </p>
+          </div>
         </footer>
       </div>
     </section>

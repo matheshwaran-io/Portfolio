@@ -3,10 +3,18 @@
  * no team sizes, metrics, launch status or personal contributions that were not supplied.
  */
 
+/** Where visitors end up: matheshwaran.in sends them here. Search engines are told that this address is the one to list. */
+export const site = "https://www.matheshwaran.in";
+
 export const person = {
   name: "Matheshwaran R",
   role: "Full Stack Developer",
   email: "r.matheshwaran.io@gmail.com",
+  phone: "+91 70104 70598",
+  phoneHref: "tel:+917010470598",
+  location: "Bengaluru",
+  languages: ["Tamil", "English"],
+  resumeFile: "Matheshwaran_R_Full_Stack_Developer_Resume.pdf",
   github: "https://github.com/matheshwaran-io",
   linkedin: "https://linkedin.com/in/matheshwaran-io",
 };
@@ -17,7 +25,7 @@ export const sections = [
   { id: "journey", title: "Experience and education", note: "2021 to 2027" },
   { id: "work", title: "Selected work", note: "Four projects and the code behind them" },
   { id: "build", title: "What I can build", note: "And the projects that show it" },
-  { id: "proof", title: "Learning and proof", note: "Certificate, course and repositories" },
+  { id: "proof", title: "Learning and proof", note: "Certificate, training, résumé and repositories" },
   { id: "away", title: "Away from keyboard", note: "Gaming, bike rides, cinema and tech" },
   { id: "contact", title: "Contact", note: "Write to me about a role" },
 ] as const;
@@ -59,8 +67,8 @@ export const projects: Project[] = [
   {
     id: "curiousbees",
     name: "CuriousBees",
-    summary: "A university research collaboration platform, with separate areas for scholars, supervisors and administrators.",
-    role: "Team Lead and Full Stack intern, May–August 2026. Delivered version\u00a02.",
+    summary: "An academic collaboration platform for scholar-supervisor applications, Ph.D. research tracking, publications and university governance.",
+    role: "Team Lead and Full Stack Developer Intern, May–August 2026 (14-member team). Delivered version\u00a02.",
     stack: ["Next.js", "NestJS", "PostgreSQL", "Prisma", "Docker"],
     alt: "CuriousBees audit log: a table of administrative actions with the person, details, category, severity and time of each",
     sample: "The real interface, filled with sample data.",
@@ -92,8 +100,8 @@ export const projects: Project[] = [
     ],
     notes: [
       { label: "The problem", text: "Scholars, supervisors and administrators work on the same research records, and each should see and change only their own part." },
-      { label: "How it is built", text: "One repository holds a Next.js web app and a NestJS API, with PostgreSQL through Prisma and sign-in through Supabase." },
-      { label: "How it is checked", text: "GitHub Actions runs lint, type checks and the build on every pull request to main. The web app and the API each have a Dockerfile." },
+      { label: "How it is built", text: "A Next.js and Zustand web app with a NestJS and Express.js API over PostgreSQL through Prisma, Supabase Auth, Swagger docs and audit logging." },
+      { label: "How it is checked", text: "Tested AWS S3 storage and contributed to the v2 handoff for university deployment. GitHub Actions runs lint, type checks and the build on every pull request; web and API each have a Dockerfile." },
     ],
     repo: "CuriousBees_V2",
     commit: "4be7a6f7d0d313f146a5a1631563c35d196eb71a",
@@ -102,6 +110,7 @@ export const projects: Project[] = [
     id: "electify",
     name: "Electify",
     summary: "Elective registration, designed to prevent overbooking.",
+    role: "September 2026",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Drizzle ORM"],
     alt: "Electify sign-in page: the headline “Elective registration, without the scramble” beside a grid of seats and a sign-in form",
     spots: [
@@ -132,8 +141,8 @@ export const projects: Project[] = [
     ],
     notes: [
       { label: "The problem", text: "A popular elective has fewer seats than students who want it, and they all choose during the same registration window." },
-      { label: "How it is built", text: "Next.js server actions over PostgreSQL with Drizzle. Seat counts update through Supabase Realtime, or refresh every 30 seconds where that is switched off." },
-      { label: "How it is checked", text: "GitHub Actions runs lint, unit tests, type checks and a build. Playwright specs cover registration, sessions and accessibility." },
+      { label: "How it is built", text: "Next.js server actions over PostgreSQL with Drizzle, role-specific dashboards (students, tutors, coordinators and admins), JWT single-session sign-in, live seat counts and PDF registration receipts." },
+      { label: "How it is checked", text: "140+ automated tests including concurrent attempts for the last seat and Playwright end-to-end flows. GitHub Actions runs lint, unit tests, type checks and production builds." },
     ],
     repo: "Electify",
     commit: "bacd0ec16f21654d24b9a84290d40e91492dfd5e",
@@ -143,6 +152,7 @@ export const projects: Project[] = [
     id: "eventdeck",
     name: "EventDeck",
     summary: "Campus events, from booking and payment to a QR ticket at the door.",
+    role: "October 2026",
     stack: ["Next.js", "Supabase", "Drizzle ORM"],
     alt: "EventDeck booking page: two QR tickets for a concert, the payment, and a list of steps from seats reserved to tickets issued",
     sample: "Fictional event and names, from the project's own demo data.",
@@ -174,8 +184,8 @@ export const projects: Project[] = [
     ],
     notes: [
       { label: "The problem", text: "Tickets can sell out while someone is still paying, and one QR code can be shown at the door twice." },
-      { label: "How it is built", text: "Seats are held for ten minutes while the payment goes through, and released if it does not. Row-level security is on for every table." },
-      { label: "How it is checked", text: "Vitest covers the rules and the booking engine, and a Playwright spec books tickets from start to finish with a simulated payment." },
+      { label: "How it is built", text: "Separate flows for participants, organizers and admins with event publishing, 10-minute holds, a four-ticket limit, Razorpay test-mode payments with webhook signature verification, cancellations, refunds and reports." },
+      { label: "How it is checked", text: "Row-level security enabled across 17 Supabase tables, 65 Vitest unit tests covering core domain and security rules, and a Playwright spec covering booking with simulated payment." },
     ],
     repo: "EventDeck",
     commit: "7d794da7f368f4fc62af1612194ef8f5094ef409",
@@ -185,6 +195,7 @@ export const projects: Project[] = [
     id: "gq",
     name: "GQ Attendance",
     summary: "Attendance with a QR code that keeps changing and a check on location.",
+    role: "November 2026",
     stack: ["Next.js", "Supabase", "PostgreSQL"],
     alt: "GQ Attendance faculty screen: 41 of 58 students present, next to a large QR code that changes in seven seconds",
     sample: "The real interface, filled with sample data.",
@@ -216,8 +227,8 @@ export const projects: Project[] = [
     ],
     notes: [
       { label: "The problem", text: "With a fixed QR code, one photo is enough to sign in friends who never came." },
-      { label: "How it is built", text: "Next.js with PostgreSQL through Drizzle, and Supabase Realtime for the live count." },
-      { label: "How it is checked", text: "Each check-in tests the code, the place and the phone. Two students on one phone are both flagged for the faculty to review." },
+      { label: "How it is built", text: "A Next.js PWA with PostgreSQL through Drizzle, rotating 10-second HMAC-SHA256 QR tokens, Supabase Realtime for live counts, Web Push timetable alerts, bulk CSV roster import, exports and print-ready registers." },
+      { label: "How it is checked", text: "Each check-in enforces replay protection, a 50 m default GPS geofence and device fingerprint checks. Two students on one phone are flagged for faculty review." },
     ],
     repo: "GQAttendence",
     commit: "9f54fca8eba560c745b48ddaa780a0304494205a",
@@ -232,11 +243,28 @@ export const proofUrl = (project: Project, proof: string, lines = "") =>
 
 /** MERN is the acronym: MongoDB, Express.js, React, Node.js. */
 export const course = {
-  name: "MERN Full Stack course",
+  name: "MERN Full Stack Course",
   place: "GeeksforGeeks, Bengaluru",
-  year: "2025",
+  year: "Feb 2025",
+  text: "Completed training in Express.js, responsive interfaces and REST API design.",
   stack: ["MongoDB", "Express.js", "React", "Node.js"],
 };
+
+export const cloudInternship = {
+  name: "Cloud Virtual Internship (AWS Academy curriculum)",
+  place: "AICTE–EduSkills · SRMIST, Kattankulathur",
+  year: "Oct 2025 – Dec 2025",
+  text: "Completed a 10-week virtual internship.",
+};
+
+/** Additional skills from the résumé outside the code-proof matrix above. */
+export const additionalSkills: { label: string; items: string[] }[] = [
+  { label: "Programming & Web", items: ["Python", "JavaScript", "SQL", "HTML", "CSS"] },
+  { label: "Frontend", items: ["Progressive Web Apps (PWA)"] },
+  { label: "Cloud & DevOps", items: ["AWS S3", "Git", "GitHub", "CI/CD"] },
+  { label: "Testing", items: ["Unit Testing", "Integration Testing", "End-to-End (E2E) Testing"] },
+  { label: "Core Concepts & Security", items: ["OOP", "DBMS", "Role-Based Access Control (RBAC)", "JWT Authentication", "Row-Level Security (RLS)"] },
+];
 
 /** For each project, one file that shows the skill in use. */
 export type Skill = { name: string; seen: Partial<Record<ProjectId, string>> };
@@ -364,13 +392,41 @@ export const journey: {
     span: "25 May to 25 August 2026",
     from: 2026.4,
     to: 2026.65,
-    title: "Team Lead and Full Stack intern",
+    title: "Team Lead and Full Stack Developer Intern",
     place: "CuriousBees, SRMIST",
-    text: "Led the team on a university research collaboration platform and delivered version\u00a02.",
+    text: "Collaborated in a 14-member intern team on an academic collaboration platform, delivered version\u00a02 and tested AWS S3 storage.",
   },
-  { span: "2025–2027", from: 2025, to: 2027, title: "Master of Computer Applications", place: "SRMIST" },
-  { span: course.year, from: 2025, to: 2025, title: course.name, place: course.place, text: "MongoDB, Express.js, React and Node.js." },
-  { span: "2021–2025", from: 2021, to: 2025, title: "Bachelor of Computer Applications", place: "Thiruvalluvar University" },
+  {
+    span: "Jun 2025 – May 2027",
+    from: 2025.45,
+    to: 2027,
+    title: "Master of Computer Applications (MCA)",
+    place: "SRM Institute of Science and Technology",
+    text: "CGPA: 8.71/10",
+  },
+  {
+    span: cloudInternship.year,
+    from: 2025.75,
+    to: 2026,
+    title: cloudInternship.name,
+    place: cloudInternship.place,
+    text: cloudInternship.text,
+  },
+  {
+    span: course.year,
+    from: 2025.12,
+    to: 2025.12,
+    title: course.name,
+    place: course.place,
+    text: course.text,
+  },
+  {
+    span: "Jun 2021 – Apr 2025",
+    from: 2021.45,
+    to: 2025.3,
+    title: "Bachelor of Computer Applications (BCA)",
+    place: "Thiruvalluvar University",
+  },
 ];
 
 export const certificate = {

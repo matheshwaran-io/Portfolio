@@ -1041,6 +1041,7 @@ li[style*="--off:0"] .index-note {
     display: grid;
     grid-template-columns: 6.6rem 1fr;
     gap: 1rem;
+    align-items: baseline;
     padding-block: 0.7rem;
     border-bottom: 1px solid rgb(12 14 17 / 0.18);
   }
@@ -1048,6 +1049,126 @@ li[style*="--off:0"] .index-note {
   dt {
     color: var(--color-ink-soft);
   }
+}
+
+/* ---------- Résumé viewer ---------- */
+
+.resume-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+
+  button,
+  a {
+    min-height: 2.75rem;
+    align-items: center;
+    display: inline-flex;
+  }
+
+  .resume-direct {
+    display: none;
+  }
+
+  /* The viewer needs scripts, and Safari on phones cuts an embedded PDF off at the side. There, a plain link opens the file. */
+  @media (scripting: none), (pointer: coarse) {
+    .needs-script {
+      display: none;
+    }
+
+    .resume-direct {
+      display: inline-flex;
+    }
+  }
+}
+
+.resume-actions-buttons {
+  gap: 0.75rem;
+}
+
+.resume-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100lvh;
+  max-height: none;
+  margin: 0;
+  color: var(--color-snow);
+  background: var(--color-page);
+  overflow: hidden;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: rgb(10 11 13 / 0.92);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    opacity: 0;
+    transition:
+      opacity 0.28s,
+      overlay 0.28s allow-discrete,
+      display 0.28s allow-discrete;
+
+    &[open] {
+      opacity: 1;
+    }
+
+    @starting-style {
+      &[open] {
+        opacity: 0;
+      }
+    }
+  }
+}
+
+.resume-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.14);
+  padding-block: 0.65rem;
+  background: var(--color-raised);
+}
+
+.resume-bar-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.9rem;
+}
+
+.resume-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.4rem;
+}
+
+.resume-frame-wrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  padding-block: 1rem 1.25rem;
+}
+
+.resume-frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.resume-fallback {
+  font-size: 0.95rem;
 }
 
 /* ---------- Skills ---------- */
@@ -1203,6 +1324,27 @@ li[style*="--off:0"] .index-note {
     .proof-file {
       display: none;
     }
+  }
+}
+
+.extra-skills {
+  margin-top: clamp(2.5rem, 6svh, 4rem);
+  border-top: 1px solid rgb(12 14 17 / 0.18);
+
+  > div {
+    display: grid;
+    gap: 0.35rem 4vw;
+    align-items: baseline;
+    border-bottom: 1px solid rgb(12 14 17 / 0.18);
+    padding-block: 0.95rem;
+
+    @media (min-width: 900px) {
+      grid-template-columns: 1fr 2fr;
+    }
+  }
+
+  dt {
+    color: var(--color-ink-soft);
   }
 }
 
@@ -1445,7 +1587,8 @@ li[style*="--off:0"] .index-note {
   gap: 0.2rem 1.4rem;
   font-size: 1.0625rem;
 
-  a {
+  a,
+  button {
     display: inline-flex;
     min-height: 2.75rem;
     align-items: center;
@@ -1512,6 +1655,7 @@ li[style*="--off:0"] .index-note {
     @media (min-width: 900px) {
       grid-template-columns: 1fr 2fr;
       gap: 4vw;
+      align-items: baseline;
     }
   }
 
@@ -1692,6 +1836,7 @@ li[style*="--off:0"] .index-note {
 .foot {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem 3rem;
   margin-top: clamp(4rem, 14svh, 9rem);
@@ -1699,13 +1844,14 @@ li[style*="--off:0"] .index-note {
   padding-block: 1.25rem 1.75rem;
   color: var(--color-silver);
 
-  p:last-child {
+  > :last-child {
     display: flex;
     flex-wrap: wrap;
     gap: 0 1.75rem;
   }
 
-  a {
+  a,
+  button {
     display: inline-flex;
     min-height: 2.75rem;
     align-items: center;

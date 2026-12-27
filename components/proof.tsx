@@ -1,5 +1,6 @@
-import { certificate, course, projects, repoUrl } from "@/lib/content";
+import { certificate, cloudInternship, course, projects, repoUrl } from "@/lib/content";
 import { LensPlate } from "./lens-plate";
+import { ResumeActions } from "./resume-viewer";
 import { SectionHead } from "./section-head";
 
 /** The name and the dates, and the end of the sentence quoted next to the certificate. */
@@ -8,7 +9,7 @@ const reading = [
   { x: 0.66, y: 0.63 },
 ];
 
-export function Proof() {
+export function Proof({ hasResume }: { hasResume: boolean }) {
   return (
     <section id="proof" tabIndex={-1} aria-labelledby="proof-title" data-ground="light" className="section gutter">
       <SectionHead id="proof">Move the lens over the certificate to read it up close. Everything below it is open to check.</SectionHead>
@@ -53,10 +54,29 @@ export function Proof() {
       </div>
 
       <dl className="proofs">
+        {hasResume && (
+          <div>
+            <dt>Résumé</dt>
+            <dd>
+              <ul>
+                <li>
+                  <span>Full Stack Developer résumé (PDF)</span>
+                  <ResumeActions />
+                </li>
+              </ul>
+            </dd>
+          </div>
+        )}
         <div>
-          <dt>Course</dt>
+          <dt>Training</dt>
           <dd>
             <ul>
+              <li>
+                <span>{cloudInternship.name}</span>
+                <span>
+                  {cloudInternship.place}, {cloudInternship.year}
+                </span>
+              </li>
               <li>
                 <span>{course.name}</span>
                 <span>

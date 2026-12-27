@@ -10,8 +10,10 @@ npm run dev
 ## Changing things
 
 - **Facts and copy**: `lib/content.ts` holds the projects, skills, dates and links. The About text is in `components/about.tsx`, the line beside the portrait in `components/hero.tsx`.
-- **Résumé**: put the file at `public/resume.pdf` and rebuild. The link appears in the contact section by itself.
-- **Site address**: set `NEXT_PUBLIC_SITE_URL` (for example `https://your-domain.com`) when building. Without it there is no canonical URL, and link previews look for the share image on `localhost` (Vercel fills in its own address).
+- **Résumé**: put the file at `public/resume.pdf` and rebuild. The links appear by themselves in About, Learning and proof, and Contact.
+- **Site address**: `site` in `lib/content.ts`. The canonical URL, `robots.txt`, `sitemap.xml`, link previews and structured data all use it. It has to be the address visitors end up on, with `www`.
+- **Search engines**: the title, description and structured data are in `app/layout.tsx`. They say who the page is about, because several other people share the name.
+- **Icon**: `app/icon.svg`. `app/favicon.ico` is the same drawing at 32, 48 and 96 pixels, for search engines and older browsers that do not take SVG. Change both together.
 - **Away from keyboard**: K reads "Not decided yet" until you give it a `word` and `text` in `lib/content.ts`.
 - **Code in the lenses**: `content/code/<project>.txt`, copied from each repository. `=== 0.42` starts a column whose marked lines sit at that height of the screen. `>>` goes before and after the marked lines, and `…` shows where something was left out. Links to code point at each project's `commit` in `lib/content.ts`, so when you copy newer code, update the commit and the line numbers with it.
 - **Project screens**: `public/work/<project>-1200.avif` and `-2160.avif`, 16:10. They show sample data only.

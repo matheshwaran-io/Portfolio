@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { certificate, offers, person, projects, proofUrl, repoUrl, sections, skillLayers } from "../lib/content";
+import { certificate, offers, person, projects, proofUrl, repoUrl, sections, site, skillLayers } from "../lib/content";
 
 const indexButton = (page: Page) => page.getByRole("button", { name: /^Index/ });
 const openIndex = async (page: Page) => {
@@ -231,6 +231,7 @@ test.describe("without JavaScript", () => {
       for (const spot of project.spots) await expect(page.getByText(spot.text)).toBeVisible();
     }
     await expect(indexButton(page)).toBeHidden();
+    await expect(page.getByRole("button", { name: "View résumé" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Open as an email" })).toHaveAttribute("href", new RegExp(`^mailto:${person.email}`));
   });
 });
@@ -256,16 +257,68 @@ test("only confirmed links and claims are on the page", async ({ page }) => {
   const external = new Set(links.filter((href) => href.startsWith("http") && !pinned.some((start) => href.startsWith(start))));
   expect([...external].sort()).toEqual([person.github, person.linkedin, ...projects.map(repoUrl), ...projects.flatMap((p) => p.live ?? [])].sort());
   expect(links.includes("/resume.pdf")).toBe(existsSync("public/resume.pdf"));
-  expect(await page.content()).not.toMatch(/matheshwaran\.in(?!\w)|curiousbees\.srmist|testimonial|freelance/i);
+  expect(await page.content()).not.toMatch(/curiousbees\.srmist|testimonial/i);
+});
+
+test("the résumé PDF is downloadable and viewable in a dialog", async ({ page }) => {
+  await page.goto("/");
+  const response = await page.request.get("/resume.pdf");
+  expect(response.ok()).toBe(true);
+  expect(response.headers()["content-type"]).toContain("application/pdf");
+
+  const viewButton = page.locator("#proof").getByRole("button", { name: "View résumé" });
+  await viewButton.click();
+  const dialog = page.getByRole("dialog", { name: "Résumé preview" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('iframe[src^="/resume.pdf"]')).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Download PDF" })).toHaveAttribute("download", person.resumeFile);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(viewButton).toBeFocused();
+});
+
+test("React keeps the page the server sent, instead of building it again", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  // The index only opens once React has taken over.
+  await openIndex(page);
+  expect(errors).toEqual([]);
 });
 
 test("search engines and link previews get what they need", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle(`${person.name}, ${person.role}`);
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /.{80,160}/);
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image/);
-  await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute("href", /icon/);
-  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
-  expect(data).toMatchObject({ "@type": "Person", name: person.name, sameAs: [person.github, person.linkedin] });
-  expect(data.knowsAbout).toContain("Next.js");
+  await expect(page).toHaveTitle(`${person.name}, ${person.role} | Portfolio`);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^.{80,160}$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", site);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "max-image-preview:large");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`^${site}/opengraph-image`));
+  const { "@graph": graph } = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+  expect(graph[0]).toMatchObject({ "@type": "WebSite", name: person.name, url: `${site}/` });
+  expect(graph[1]).toMatchObject({ "@type": "ProfilePage", mainEntity: { "@type": "Person", name: person.name, sameAs: [person.github, person.linkedin] } });
+  expect(graph[1].mainEntity.knowsAbout).toContain("Next.js");
+});
+
+test("crawlers find the page, its pictures and an icon", async ({ request }) => {
+  const read = async (path: string) => {
+    const response = await request.get(path);
+    expect(response.ok(), path).toBe(true);
+    return response.text();
+  };
+  const robots = await read("/robots.txt");
+  expect(robots).toContain("Allow: /");
+  expect(robots).not.toContain("Disallow");
+  expect(robots).toContain(`Sitemap: ${site}/sitemap.xml`);
+  const sitemap = await read("/sitemap.xml");
+  expect(sitemap).toContain(`<loc>${site}/</loc>`);
+  const pictures = [...sitemap.matchAll(/<image:loc>(.+?)<\/image:loc>/g)].map(([, src]) => src);
+  expect(pictures).toHaveLength(2);
+  for (const src of [...pictures.map((src) => src.replace(site, "")), "/favicon.ico"]) await read(src);
+});
+
+test("a wrong address leads back to the home page", async ({ page }) => {
+  const response = await page.goto("/no-such-page");
+  expect(response!.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
+  await page.getByRole("link", { name: "Go to the home page" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(person.name);
 });

@@ -24,6 +24,12 @@ test("the index works by touch", async ({ page }) => {
   await expect(index).toBeHidden();
 });
 
+test("the résumé opens as a file, because Safari on phones cuts off an embedded one", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "View résumé" })).toHaveCount(0);
+  await expect(page.locator(".foot").getByRole("link", { name: "View résumé" })).toHaveAttribute("href", "/resume.pdf");
+});
+
 test("a finger pulls the screen along under the lens, and still scrolls the page", async ({ page }) => {
   await page.goto("/");
   const { id, spots } = projects[2];

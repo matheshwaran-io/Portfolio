@@ -21,12 +21,12 @@ export default function Page() {
       <SiteIndex />
       <main>
         <Hero />
-        <About />
+        <About hasResume={hasResume} />
         <Skills />
         <Journey />
         <Work />
         <Build />
-        <Proof />
+        <Proof hasResume={hasResume} />
         <Away />
         <Contact hasResume={hasResume} />
       </main>

@@ -101,7 +101,7 @@ export function HeroFilm({ children }: { children: ReactNode }) {
         src="/hero/portrait-1760.avif"
         srcSet="/hero/portrait-960.avif 960w, /hero/portrait-1760.avif 1760w"
         sizes="(max-aspect-ratio: 85/100) min(148vw, 82svh), min(112svh, 76vw)"
-        alt="Matheshwaran in a black suit and silver glasses, looking at the camera"
+        alt="Matheshwaran R in a black suit and silver glasses, looking at the camera"
         width={1760}
         height={1760}
         fetchPriority="high"

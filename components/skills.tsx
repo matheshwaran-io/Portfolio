@@ -1,4 +1,4 @@
-import { course, projects, proofUrl, skillLayers } from "@/lib/content";
+import { additionalSkills, course, projects, proofUrl, skillLayers } from "@/lib/content";
 import { lensPath } from "@/lib/glasses";
 import { SectionHead } from "./section-head";
 
@@ -79,6 +79,15 @@ export function Skills() {
           </tbody>
         ))}
       </table>
+
+      <dl className="extra-skills" aria-label="Additional technical skills">
+        {additionalSkills.map((group) => (
+          <div key={group.label}>
+            <dt>{group.label}</dt>
+            <dd>{group.items.join(", ")}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
