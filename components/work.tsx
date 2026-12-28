@@ -5,10 +5,10 @@ import { SectionHead } from "./section-head";
 
 export function Work() {
   return (
-    <section id="work" tabIndex={-1} aria-labelledby="work-title" className="section">
+    <section id="projects" tabIndex={-1} aria-labelledby="projects-title" className="section">
       <div className="gutter">
-        <SectionHead id="work">
-          Four projects built for university life. Each screen has a lens on it. Move it to read the code behind.
+        <SectionHead id="projects">
+          Four web apps built for university life. Each screen has a lens on it. Move it to read the code behind.
         </SectionHead>
       </div>
 

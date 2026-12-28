@@ -168,9 +168,44 @@
 .site-name {
   font-weight: 560;
   letter-spacing: -0.02em;
+}
 
-  @media (max-width: 699px) {
+.site-head nav {
+  display: flex;
+  gap: inherit;
+
+  a {
+    color: var(--color-silver);
+    transition: color 0.25s;
+  }
+
+  a:is(:hover, [aria-current]) {
+    color: var(--color-snow);
+  }
+
+  [aria-current] {
+    text-decoration: underline 2px var(--color-coat);
+  }
+}
+
+/* Small screens keep the menu. The name and the email button are never far on the page itself. */
+@media (max-width: 899px) {
+  .site-name,
+  .site-mail {
     display: none;
+  }
+}
+
+@media (max-width: 559px) {
+  .site-head {
+    left: var(--gutter);
+    gap: 0.5rem;
+    font-size: min(1.0625rem, 4vw);
+
+    nav {
+      flex: 1;
+      justify-content: space-between;
+    }
   }
 }
 
@@ -268,7 +303,13 @@ li[style*="--off:0"] .index-note {
   }
 }
 
-/* Following a link inside the page: the view loses focus, and finds it again at the other end. */
+/* Following a link: the view loses focus, and finds it again at the other end. The same between two pages. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
 ::view-transition-old(root) {
   animation: lose-focus 0.3s ease-in both;
   mix-blend-mode: normal;
@@ -348,14 +389,6 @@ li[style*="--off:0"] .index-note {
     canvas {
       width: 100%;
       height: 100%;
-    }
-
-    button {
-      position: absolute;
-      right: var(--gutter);
-      bottom: calc(100lvh - 100svh + 1rem);
-      color: var(--color-steel);
-      animation: find-focus 0.8s var(--ease-focus) 0.9s backwards;
     }
   }
 
@@ -750,6 +783,7 @@ li[style*="--off:0"] .index-note {
   gap: 1.5rem 4vw;
   align-items: end;
 
+  h1,
   h2 {
     font-size: clamp(2.9rem, 7.6vw, 8.4rem);
   }
@@ -2077,6 +2111,141 @@ li[style*="--off:0"] .index-note {
   gap: 1rem 2rem;
   margin-top: clamp(1.75rem, 5svh, 3rem);
 }
+
+/* ---------- Resources ---------- */
+
+.finder {
+  display: grid;
+  gap: 1rem;
+  margin-top: clamp(2.5rem, 8svh, 5rem);
+
+  input {
+    width: 100%;
+    max-width: 34rem;
+    min-height: 3.25rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.3);
+    font-size: clamp(1.25rem, 1.9vw, 1.75rem);
+    letter-spacing: -0.02em;
+
+    &::placeholder {
+      color: var(--color-steel);
+    }
+  }
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+  }
+
+  button {
+    color: var(--color-steel);
+
+    &:is(:hover, [aria-pressed="true"]) {
+      color: var(--color-snow);
+    }
+
+    &[aria-pressed="true"] {
+      text-decoration: underline 2px var(--color-coat);
+    }
+  }
+
+  p {
+    min-height: 1.55em;
+    color: var(--color-silver);
+  }
+}
+
+.shelves {
+  scroll-margin-top: 5rem;
+
+  > section {
+    margin-top: clamp(3rem, 9svh, 5.5rem);
+
+    &:first-child {
+      margin-top: 1.5rem;
+    }
+
+    > div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+  }
+
+  h2 {
+    font-size: clamp(1.9rem, 3vw, 3.2rem);
+  }
+
+  ul {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+  }
+
+  a {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 1rem;
+    align-items: center;
+    color: var(--color-steel);
+    line-height: 1.4;
+  }
+
+  b {
+    display: block;
+    color: var(--color-snow);
+    font-weight: 560;
+  }
+
+  a:hover b {
+    text-decoration: underline 1px;
+    text-underline-offset: 0.3em;
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+  }
+
+  @media (scripting: enabled) {
+    &[data-brief] li:nth-child(n + 4) {
+      display: none;
+    }
+  }
+
+  @media (min-width: 700px) {
+    ul {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2.75rem 1.5rem;
+    }
+
+    a {
+      display: block;
+    }
+
+    img {
+      margin-bottom: 1rem;
+    }
+  }
+
+  /* A hundred sites in their own colours shout over each other. Each gets its colour back when it is looked at. */
+  @media (hover: hover) {
+    img {
+      filter: grayscale(1);
+      transition: filter 0.5s var(--ease-focus);
+    }
+
+    a:is(:hover, :focus-visible) img {
+      filter: none;
+    }
+  }
+}
+
+/* ---------- Foot of every page ---------- */
 
 .foot {
   margin-block: clamp(4rem, 14svh, 9rem) var(--gutter);

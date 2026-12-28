@@ -1,10 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { person, sections } from "@/lib/content";
+import { person } from "@/lib/content";
 import { mailto, message, topics, type Topic } from "@/lib/message";
-import { channels, Icon } from "./channels";
-import { ResumeActions } from "./resume-viewer";
+import { Foot } from "./foot";
 
 export function Contact({ hasResume }: { hasResume: boolean }) {
   const [name, setName] = useState("");
@@ -67,38 +66,7 @@ export function Contact({ hasResume }: { hasResume: boolean }) {
           </div>
         </div>
 
-        <footer className="foot">
-          <div>
-            {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
-            <img src="/about/card.avif" alt="" width={800} height={1000} loading="lazy" />
-            <p>Full stack developer who builds the screen and the system behind it</p>
-            <ul>
-              {channels.map(({ name, href, icon }) => (
-                <li key={name}>
-                  <a href={href} aria-label={name} className="disc">
-                    <Icon path={icon} />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <nav aria-label="Footer">
-              <a className="link" href="#top">
-                Home
-              </a>
-              {sections.filter(({ id }) => ["about", "skills", "work"].includes(id)).map(({ id, title }) => (
-                <a key={id} className="link" href={`#${id}`}>
-                  {title}
-                </a>
-              ))}
-              {hasResume && <ResumeActions />}
-            </nav>
-            <p>
-              © {person.name}, {person.location}
-            </p>
-          </div>
-        </footer>
+        <Foot hasResume={hasResume} />
       </div>
     </section>
   );

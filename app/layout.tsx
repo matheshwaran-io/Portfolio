@@ -44,7 +44,7 @@ const jsonLd = {
         telephone: person.phone,
         homeLocation: { "@type": "Place", name: person.location },
         knowsLanguage: person.languages,
-        sameAs: [person.github, person.linkedin],
+        sameAs: [person.github, person.linkedin, person.instagram, person.threads],
         affiliation: { "@type": "CollegeOrUniversity", name: "SRM Institute of Science and Technology", alternateName: "SRMIST" },
         alumniOf: { "@type": "CollegeOrUniversity", name: journey.at(-1)!.place },
         knowsAbout: [...skillLayers.flatMap((layer) => layer.skills.map((skill) => skill.name)), ...additionalSkills.flatMap((group) => group.items)],

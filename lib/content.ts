@@ -17,13 +17,23 @@ export const person = {
   resumeFile: "Matheshwaran_R_Full_Stack_Developer_Resume.pdf",
   github: "https://github.com/matheshwaran-io",
   linkedin: "https://linkedin.com/in/matheshwaran-io",
+  instagram: "https://www.instagram.com/matheshwaran.in/",
+  threads: "https://www.threads.com/@matheshwaran.in",
 };
+
+/** The menu, in the bar and at the foot of every page. */
+export const menu = [
+  { title: "Home", href: "/#top" },
+  { title: "About", href: "/#about" },
+  { title: "Projects", href: "/#projects" },
+  { title: "Resources", href: "/resources" },
+];
 
 export const sections = [
   { id: "about", title: "About", note: "Who I am and what I work on" },
   { id: "skills", title: "Skills", note: "Each one linked to code that uses it" },
   { id: "journey", title: "Experience and education", note: "2021 to 2027" },
-  { id: "work", title: "Selected work", note: "Four projects and the code behind them" },
+  { id: "projects", title: "Projects", note: "Four web apps and the code behind them" },
   { id: "build", title: "What I can build", note: "And the projects that show it" },
   { id: "proof", title: "Learning and proof", note: "Certificate, training, résumé and repositories" },
   { id: "away", title: "Away from keyboard", note: "Gaming, bike rides, cinema and tech" },

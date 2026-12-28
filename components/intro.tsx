@@ -9,7 +9,6 @@ const [firstName] = person.name.split(" ");
 /** The name and then the title, written in dust over the first screen before it opens. Any click, key or scroll opens it at once. */
 export function Intro({ onEnd }: { onEnd: () => void }) {
   const box = useRef<HTMLDivElement>(null);
-  const skip = useRef(() => {});
 
   useEffect(() => {
     const el = box.current!;
@@ -30,7 +29,6 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
       timer = window.setTimeout(onEnd, seconds * 1000);
     };
     const now = () => open(0.35);
-    skip.current = now;
     const signs = ["pointerdown", "keydown", "wheel", "scroll"];
     signs.forEach((sign) => addEventListener(sign, now, { passive: true }));
 
@@ -69,11 +67,5 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
     };
   }, [onEnd]);
 
-  return (
-    <div ref={box} className="intro">
-      <button type="button" className="head-link cursor-pointer" onClick={() => skip.current()}>
-        Skip intro
-      </button>
-    </div>
-  );
+  return <div ref={box} className="intro" />;
 }

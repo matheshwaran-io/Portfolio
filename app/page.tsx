@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { About } from "@/components/about";
 import { Away } from "@/components/away";
 import { Build } from "@/components/build";
@@ -11,9 +9,7 @@ import { SiteIndex } from "@/components/site-index";
 import { Skills } from "@/components/skills";
 import { Work } from "@/components/work";
 import { lensPath } from "@/lib/glasses";
-
-// The résumé link appears once public/resume.pdf exists. Checked when the site is built.
-const hasResume = existsSync(join(process.cwd(), "public", "resume.pdf"));
+import { hasResume } from "@/lib/resume";
 
 export default function Page() {
   return (

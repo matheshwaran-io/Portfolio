@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { person, sections } from "@/lib/content";
+import { menu, person, sections } from "@/lib/content";
 import { useCentered } from "@/lib/use-centered";
 
 /** The browser follows the link first. Then the keyboard carries on from that section. */
@@ -9,8 +9,8 @@ const carryOn = (id: string) => setTimeout(() => document.getElementById(id)?.fo
 
 /** Links in the page change the view as a lens does, out of focus and back, instead of flying past everything in between. */
 function refocus(e: MouseEvent) {
-  const link = (e.target as Element).closest<HTMLAnchorElement>('main a[href^="#"], header a[href^="#"]');
-  const goal = link && document.getElementById(link.hash.slice(1));
+  const link = (e.target as Element).closest<HTMLAnchorElement>('main a[href*="#"], header a[href*="#"]');
+  const goal = link && link.host === location.host && link.pathname === location.pathname && document.getElementById(link.hash.slice(1));
   const plain = !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
   if (!goal || !plain || link.closest("dialog") || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   e.preventDefault();
@@ -21,13 +21,16 @@ function refocus(e: MouseEvent) {
   });
 }
 
-export function SiteIndex() {
+/** `page` is the address of the page this stands on. The sections are all on the first one. */
+export function SiteIndex({ page = "/" }: { page?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(0);
   // 0 is the hero, which is not in the list.
   const here = useCentered("main > section[id]");
+  const home = page === "/";
+  const at = home ? `/#${here ? sections[here - 1].id : "top"}` : page;
 
   useEffect(() => {
     document.addEventListener("click", refocus);
@@ -58,14 +61,21 @@ export function SiteIndex() {
 
   return (
     <>
-      <a href="#about" className="button fixed top-3 left-3 z-50 -translate-y-24 bg-coat text-page focus:translate-y-0">
+      <a href={home ? "#about" : `#${page.slice(1)}`} className="button fixed top-3 left-3 z-50 -translate-y-24 bg-coat text-page focus:translate-y-0">
         Skip to content
       </a>
 
-      <header className="site-head" data-solid={here > 0 || undefined}>
-        <a href="#top" className="site-name">
+      <header className="site-head" data-solid={here > 0 || !home || undefined}>
+        <a href="/#top" className="site-name">
           {person.name}
         </a>
+        <nav aria-label="Main">
+          {menu.map(({ title, href }) => (
+            <a key={title} href={href} aria-current={href !== at ? undefined : home ? "location" : "page"} className="head-link">
+              {title}
+            </a>
+          ))}
+        </nav>
         <a href={`mailto:${person.email}`} className="site-mail head-link">
           Email me
         </a>
@@ -73,12 +83,12 @@ export function SiteIndex() {
           type="button"
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-label={here ? `Index ${here}, now at ${sections[here - 1].title}` : "Index, now at the start"}
+          aria-label={here ? `Index ${here}, now at ${sections[here - 1].title}` : home ? "Index, now at the start" : "Index"}
           onClick={show}
           className="head-link needs-script cursor-pointer"
         >
           Index
-          {here > 0 && <> <span className="tabular-nums opacity-60">{here}</span></>}
+          {here > 0 && <span className="tabular-nums opacity-60 max-[899px]:hidden">{here}</span>}
         </button>
       </header>
 
@@ -92,7 +102,7 @@ export function SiteIndex() {
               {sections.map((section, i) => (
                 <li key={section.id} style={{ "--off": Math.min(Math.abs(i - picked), 3) } as React.CSSProperties}>
                   <a
-                    href={`#${section.id}`}
+                    href={`/#${section.id}`}
                     aria-current={here === i + 1 ? "location" : undefined}
                     onFocus={() => setPicked(i)}
                     onPointerEnter={() => setPicked(i)}
