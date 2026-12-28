@@ -1,29 +1,39 @@
 import { expect, test } from "@playwright/test";
-import { projects, sections } from "../lib/content";
+import { menu, projects } from "../lib/content";
 
 test("nothing pushes the page sideways", async ({ page, viewport }) => {
   await page.goto("/");
   // innerWidth grows on a phone when something sticks out, so compare it with the real screen.
   const width = () => page.evaluate(() => Math.max(innerWidth, document.documentElement.scrollWidth));
   expect(await width()).toBe(viewport!.width);
-  for (const { id } of sections) {
-    await page.locator(`#${id}`).evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-    expect(await width(), id).toBe(viewport!.width);
-  }
-  for (const path of ["/about", "/projects", "/resources"]) {
-    await page.goto(path);
-    expect(await width(), path).toBe(viewport!.width);
+  for (const { href } of menu) {
+    await page.goto(href);
+    for (const section of await page.locator("main section[id]").all()) {
+      await section.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+      expect(await width(), `${href} ${await section.getAttribute("id")}`).toBe(viewport!.width);
+    }
+    // The button at the end of the bar stays inside it.
+    const [bar, last] = await Promise.all([".site-head", ".site-resume"].map((part) => page.locator(part).evaluate((el) => el.getBoundingClientRect().right)));
+    expect(last).toBeLessThanOrEqual(bar);
   }
 });
 
-test("the résumé opens as a file, because Safari on phones cuts off an embedded one", async ({ page }) => {
+test("the résumé can be read and downloaded on a phone", async ({ page, viewport }) => {
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "View résumé" })).toHaveCount(0);
-  await expect(page.locator(".foot").getByRole("link", { name: "View résumé" })).toHaveAttribute("href", "/resume.pdf");
+  await page.locator(".site-resume").tap();
+  const dialog = page.getByRole("dialog", { name: "Résumé" });
+  await expect(dialog.getByRole("link", { name: "Download PDF" })).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole("button", { name: "Read it large" }).tap();
+  // Too wide for the screen on purpose, so the window scrolls in both directions.
+  await expect.poll(async () => (await dialog.locator(".resume-paper").boundingBox())!.width).toBeGreaterThan(viewport!.width * 1.5);
+  await dialog.locator(".resume-stage").evaluate((el) => el.scrollTo({ left: 200, top: 300, behavior: "instant" }));
+  expect(await dialog.locator(".resume-stage").evaluate((el) => el.scrollLeft)).toBe(200);
+  await dialog.getByRole("button", { name: "Close" }).tap();
+  await expect(dialog).toBeHidden();
 });
 
 test("a finger pulls the screen along under the lens, and still scrolls the page", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   const { id, spots } = projects[2];
   const article = page.locator(`#${id}`);
   const plate = article.locator(".plate-window");

@@ -4,7 +4,7 @@ import { SectionHead } from "./section-head";
 export function Away() {
   return (
     <section id="away" tabIndex={-1} aria-labelledby="away-title" className="section gutter">
-      <SectionHead id="away" />
+      <SectionHead id="away" title="Away from keyboard" />
       <ul className="away">
         {away.map(({ key, word, text }) => (
           <li key={key} data-blank={!word || undefined}>

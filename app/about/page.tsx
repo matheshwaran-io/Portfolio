@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { Away } from "@/components/away";
 import { channels, Icon } from "@/components/channels";
 import { City } from "@/components/city";
 import { Foot } from "@/components/foot";
+import { Proof } from "@/components/proof";
 import { Rail } from "@/components/rail";
 import { SiteHead } from "@/components/site-head";
+import { Skills } from "@/components/skills";
 import { education, experience, person, projects } from "@/lib/content";
 import { getYear, sumUp } from "@/lib/contributions";
 import { lensPath } from "@/lib/glasses";
-import { hasResume } from "@/lib/resume";
 import { tools } from "@/lib/tools";
 
 const title = `About | ${person.name}`;
@@ -27,6 +29,8 @@ const parts = [
   { id: "education", title: "Education" },
   { id: "toolkit", title: "Toolkit" },
   { id: "github", title: "GitHub" },
+  { id: "skills", title: "Skills" },
+  { id: "proof", title: "Proof" },
 ];
 
 const Part = ({ id, heading, children }: { id: string; heading: string; children: React.ReactNode }) => (
@@ -58,17 +62,17 @@ export default async function Page() {
                 full stack developer
               </a>{" "}
               in {person.location}. I&rsquo;m in the second year of an MCA at SRMIST, and I spent the summer of 2026{" "}
-              <a href={`/#${projects[0].id}`} className="link">
+              <a href={`/projects#${projects[0].id}`} className="link">
                 building CuriousBees
               </a>{" "}
               in a team of 14.
             </p>
             <p>
               Since then I&rsquo;ve built apps for elective registration, campus events and attendance. I work on both sides of each one: the screen people use, and{" "}
-              <a href={`/#${projects[1].id}`} className="link">
+              <a href={`/projects#${projects[1].id}`} className="link">
                 the checks that hold
               </a>{" "}
-              when many of them use it at once. I also freelance for clients.
+              when many of them use it at once. I also freelance for clients. I speak {person.languages.join(" and ")}.
             </p>
             <ul>
               {channels.map(({ name, href, icon }) => (
@@ -111,7 +115,7 @@ export default async function Page() {
                           <li key={text}>
                             {id && (
                               <>
-                                <a href={`/#${id}`} className="link">
+                                <a href={`/projects#${id}`} className="link">
                                   {projects.find((project) => project.id === id)!.name}
                                 </a>
                                 :{" "}
@@ -143,23 +147,18 @@ export default async function Page() {
             </Part>
 
             <Part id="toolkit" heading="Tools I use">
-              {tools.map(({ group, items }) => (
-                <div key={group} className="tools">
-                  <h3>{group}</h3>
-                  <ul>
-                    {items.map(({ name, use, icon }) => (
-                      <li key={name}>
-                        <span>
-                          <Icon path={icon} />
-                        </span>
-                        <p>
-                          <b>{name}</b> {use}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+              <ul className="tools">
+                {tools.map(({ name, use, icon }) => (
+                  <li key={name}>
+                    <span>
+                      <Icon path={icon} />
+                    </span>
+                    <p>
+                      <b>{name}</b> {use}
+                    </p>
+                  </li>
+                ))}
+              </ul>
             </Part>
 
             <Part id="github" heading="My year on GitHub">
@@ -181,21 +180,24 @@ export default async function Page() {
                 See my GitHub
               </a>
             </Part>
-
-            <div className="talk">
-              <h2 className="display">Want to talk?</h2>
-              <a href="/projects" className="button border border-white/30 hover:border-white">
-                See my projects
-              </a>
-              <a href={`mailto:${person.email}`} className="button bg-snow text-page hover:bg-white">
-                Email me
-              </a>
-            </div>
           </div>
         </div>
 
+        <Skills />
+        <Proof />
+        <Away />
+
         <div className="gutter">
-          <Foot hasResume={hasResume} />
+          <div className="talk">
+            <h2 className="display">Want to talk?</h2>
+            <a href="/projects" className="button border border-white/30 hover:border-white">
+              See my projects
+            </a>
+            <a href={`mailto:${person.email}`} className="button bg-snow text-page hover:bg-white">
+              Email me
+            </a>
+          </div>
+          <Foot />
         </div>
       </main>
     </>

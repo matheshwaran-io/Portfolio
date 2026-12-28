@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { menu, person } from "@/lib/content";
 import { useCentered } from "@/lib/use-centered";
+import { ResumeLink } from "./resume";
 
 /** Links in the page change the view as a lens does, out of focus and back, instead of flying past everything in between. */
 function refocus(e: MouseEvent) {
@@ -31,7 +32,7 @@ export function SiteHead({ page = "/#top" }: { page?: string }) {
 
   return (
     <>
-      <a href={home ? "#about" : `#${page.slice(1)}`} className="button fixed top-3 left-3 z-50 -translate-y-24 bg-coat text-page focus:translate-y-0">
+      <a href={home ? "#what-i-do" : `#${page.slice(1)}`} className="button fixed top-3 left-3 z-50 -translate-y-24 bg-coat text-page focus:translate-y-0">
         Skip to content
       </a>
 
@@ -49,6 +50,7 @@ export function SiteHead({ page = "/#top" }: { page?: string }) {
         <a href={`mailto:${person.email}`} className="site-mail head-link">
           Email me
         </a>
+        <ResumeLink className="site-resume">Résumé</ResumeLink>
       </header>
     </>
   );

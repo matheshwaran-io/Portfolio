@@ -11,7 +11,7 @@ const Mark = () => (
 export function Skills() {
   return (
     <section id="skills" tabIndex={-1} aria-labelledby="skills-title" data-ground="light" className="section gutter">
-      <SectionHead id="skills">Every solid mark opens a file where I used the skill. Hollow marks are from my MERN course.</SectionHead>
+      <SectionHead id="skills" title="Skills">Every solid mark opens a file where I used the skill. Hollow marks are from my MERN course.</SectionHead>
 
       <table className="matrix">
         <caption className="sr-only">Skills, and the project files that show them</caption>

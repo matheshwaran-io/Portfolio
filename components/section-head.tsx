@@ -1,10 +1,8 @@
-import { sections, type SectionId } from "@/lib/content";
-
-export function SectionHead({ id, children }: { id: SectionId; children?: React.ReactNode }) {
+export function SectionHead({ id, title, children }: { id: string; title: string; children?: React.ReactNode }) {
   return (
     <div className="section-head">
       <h2 id={`${id}-title`} className="display focus-in">
-        {sections.find((section) => section.id === id)!.title}
+        {title}
       </h2>
       {children && <p className="section-lead">{children}</p>}
     </div>

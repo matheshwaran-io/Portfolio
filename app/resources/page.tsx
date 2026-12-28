@@ -3,7 +3,6 @@ import { Foot } from "@/components/foot";
 import { ResourceList } from "@/components/resource-list";
 import { SiteHead } from "@/components/site-head";
 import { person } from "@/lib/content";
-import { hasResume } from "@/lib/resume";
 
 const title = `Resources | ${person.name}`;
 const description = "Websites, UI components, fonts, AI skills and tools for designing and building on the web. Search the list or browse it by group.";
@@ -31,7 +30,7 @@ export default function Page() {
               <p className="section-lead">Sites, components and AI tools for designing and building on the web.</p>
             </div>
             <ResourceList />
-            <Foot hasResume={hasResume} />
+            <Foot />
           </div>
         </section>
       </main>

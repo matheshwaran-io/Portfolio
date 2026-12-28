@@ -49,8 +49,7 @@ await Promise.all([
     await page.waitForSelector('[data-stage][data-view="live"]');
     // In a link preview the name is the title.
     await page.addStyleTag({
-      content: `.site-head, .hero-actions, .hero-word, nextjs-portal { display: none !important }
-        .hero-name { order: 1; margin: 9svh 0 0 -0.055em; font-size: 11.9vw; line-height: 1.05; white-space: nowrap }`,
+      content: ".site-head, .hero-actions, nextjs-portal { display: none !important }",
     });
     await page.waitForTimeout(800);
     await sharp(await page.screenshot()).resize(1200, 630).png({ palette: true, quality: 92 }).toFile("app/opengraph-image.png");

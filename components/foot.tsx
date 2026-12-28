@@ -1,8 +1,8 @@
 import { menu, person } from "@/lib/content";
 import { channels, Icon } from "./channels";
-import { ResumeActions } from "./resume-viewer";
+import { ResumeLink } from "./resume";
 
-export function Foot({ hasResume }: { hasResume: boolean }) {
+export function Foot() {
   return (
     <footer className="foot">
       <div>
@@ -26,7 +26,7 @@ export function Foot({ hasResume }: { hasResume: boolean }) {
               {title}
             </a>
           ))}
-          {hasResume && <ResumeActions />}
+          <ResumeLink className="link">Résumé</ResumeLink>
         </nav>
         <p>
           © {person.name}, {person.location}

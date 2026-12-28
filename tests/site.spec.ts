@@ -1,13 +1,14 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { categories, certificate, menu, offers, person, projects, proofUrl, repoUrl, sections, site, skillLayers } from "../lib/content";
+import { categories, certificate, menu, offers, person, projects, proofUrl, repoUrl, site, skillLayers } from "../lib/content";
 import { resources, slug } from "../lib/resources";
 import { tools } from "../lib/tools";
 
 /** A link has done its job when the heading is in the upper part of the screen, clear of the floating bar. */
 const hasLanded = (section: Locator) =>
   section.evaluate((el) => {
-    const { top } = el.querySelector("h2")!.getBoundingClientRect();
+    const { top } = el.querySelector("h2, h3")!.getBoundingClientRect();
     return top > document.querySelector(".site-head")!.getBoundingClientRect().bottom && top < innerHeight * 0.35;
   });
 /** Browsers take no clicks while a view transition is running. */
@@ -15,23 +16,24 @@ const settled = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().some((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")))).toBe(false);
 
 test("a link to a section puts its heading clear of the bar", async ({ page }) => {
-  for (const { id } of sections) {
-    await page.goto(`/resources`);
-    await page.goto(`/#${id}`);
-    await expect.poll(() => hasLanded(page.locator(`#${id}`)), { message: id }).toBe(true);
+  for (const [path, ids] of [["/", ["what-i-do", "contact"]], ["/about", ["skills", "proof", "away"]], ["/projects", [...projects.map(({ id }) => id), "build"]]] as const) {
+    for (const id of ids) {
+      await page.goto(`/resources`);
+      await page.goto(`${path}#${id}`);
+      await expect.poll(() => hasLanded(page.locator(`#${id}`)), { message: id }).toBe(true);
+    }
   }
 });
 
-test("the main link goes to the projects, every time it is followed", async ({ page }) => {
-  await page.goto("/");
-  for (let visit = 0; visit < 2; visit++) {
-    await page.getByRole("link", { name: "View projects" }).click();
-    await expect(page).toHaveURL(/#projects$/);
-    await expect.poll(() => hasLanded(page.locator("#projects"))).toBe(true);
-    await settled(page);
-    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-    await expect(page.locator("[data-stage]")).toHaveAttribute("data-beat", "rest");
+test("the home page leads on to the projects and to About, and repeats neither", async ({ page }) => {
+  for (const [name, path] of [["View projects", "/projects"], ["See my projects", "/projects"], ["More about me", "/about"]]) {
+    await page.goto("/");
+    await page.getByRole("link", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
   }
+  await page.goto("/");
+  await expect(page.locator("main > section")).toHaveCount(3);
+  await expect(page.getByRole("article")).toHaveCount(0);
 });
 
 test.describe("projects", () => {
@@ -46,7 +48,7 @@ test.describe("projects", () => {
 
   for (const project of projects) {
     test(`each caption of ${project.name} moves the lens, and the lines it talks about are inside`, async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/projects");
       const article = page.locator(`#${project.id}`);
       for (const [i, spot] of project.spots.entries()) {
         const button = article.getByRole("button", { name: spot.title });
@@ -65,7 +67,7 @@ test.describe("projects", () => {
   }
 
   test("the lens follows the pointer, names the nearest place, and goes back to it", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/projects");
     const { id, spots } = projects[1];
     const article = page.locator(`#${id}`);
     const plate = article.locator(".plate-window");
@@ -81,7 +83,7 @@ test.describe("projects", () => {
   });
 
   test("case notes open from the keyboard, and every link leads to the right place", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/projects");
     for (const project of projects) {
       const article = page.getByRole("article", { name: project.name });
       const facts = article.getByRole("definition");
@@ -98,7 +100,7 @@ test.describe("projects", () => {
 });
 
 test("skills name the file that proves them, and show it on focus", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/about");
   const table = page.getByRole("table", { name: /Skills/ });
   const skills = skillLayers.flatMap((layer) => layer.skills);
   await expect(table.getByRole("rowheader", { name: skills[0].name, exact: true })).toBeVisible();
@@ -111,7 +113,7 @@ test("skills name the file that proves them, and show it on focus", async ({ pag
 });
 
 test("looking at a kind of work brings its projects into focus", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   for (const offer of offers) {
     await page.locator(".offer").filter({ hasText: offer.title }).getByRole("link").first().focus();
     const sharp = await page.locator(".screens li").evaluateAll((all) => all.flatMap((li, i) => (li.hasAttribute("data-on") ? [i] : [])));
@@ -120,7 +122,7 @@ test("looking at a kind of work brings its projects into focus", async ({ page }
 });
 
 test("the certificate is there to read, without the register number", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/about");
   const proof = page.locator("#proof");
   await expect(proof.getByRole("img", { name: new RegExp(certificate.title) })).toBeAttached();
   await expect(proof.getByText(certificate.quote)).toBeAttached();
@@ -128,15 +130,33 @@ test("the certificate is there to read, without the register number", async ({ p
   expect(await page.content()).not.toMatch(/RA\d{6,}/);
 });
 
-test("contact links stand beside the photo and at the foot of the page, and no link inside the page is dead", async ({ page }) => {
-  await page.goto("/");
+test("contact links stand in About and at the foot of the page", async ({ page }) => {
+  await page.goto("/about");
   for (const place of [page.locator("#about"), page.locator(".foot")]) {
     for (const [name, href] of [[new RegExp(`^(Email|${person.email})$`), `mailto:${person.email}`], ["LinkedIn", person.linkedin], ["GitHub", person.github], ["Instagram", person.instagram], ["Threads", person.threads]] as const) {
       await expect(place.getByRole("link", { name })).toHaveAttribute("href", href);
     }
   }
-  const dead = await page.locator('a[href^="#"], a[href^="/#"]').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).hash).filter((hash) => !document.querySelector(hash)));
+});
+
+test("every link to a place on a page finds it there", async ({ page }) => {
+  const places = new Set<string>();
+  const pages = menu.map(({ href }) => href.split("#")[0]);
+  for (const href of pages) {
+    await page.goto(href);
+    for (const place of await page.locator('a[href*="#"]:not([href^="http"])').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).pathname + (a as HTMLAnchorElement).hash))) places.add(place);
+  }
+  expect(places.size).toBeGreaterThan(10);
+  const dead: string[] = [];
+  for (const href of pages) {
+    await page.goto(href);
+    for (const place of places) {
+      const [path, id] = place.split("#");
+      if (path === href && !(await page.locator(`[id="${id}"]`).count())) dead.push(place);
+    }
+  }
   expect(dead).toEqual([]);
+  expect([...places].filter((place) => !pages.includes(place.split("#")[0]))).toEqual([]);
 });
 
 test("the letter becomes an email, and the address can be copied", async ({ page, context }) => {
@@ -195,9 +215,10 @@ test.describe("when there is no 3D", () => {
       refused++;
       return route.abort();
     });
-    // The 3D is only asked for after the intro, which any key ends.
+    // The 3D is only asked for after the intro, which Escape ends.
     await page.locator(".intro[data-on]").waitFor();
-    await page.keyboard.press("Shift");
+    await page.waitForTimeout(700);
+    await page.keyboard.press("Escape");
     await expect(page.locator('[data-stage][data-view="flat"]')).toBeVisible();
     expect(refused).toBeGreaterThan(0);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(person.name);
@@ -206,25 +227,24 @@ test.describe("when there is no 3D", () => {
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("every section and project can still be read", async ({ page }) => {
+  test("everything can still be read", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(person.name);
     await expect(page.locator(".both img").first()).toBeVisible();
-    for (const section of sections) await expect(page.locator(`#${section.id}-title`)).toBeVisible();
+    await expect(page.locator("#what-i-do-title")).toBeVisible();
+    // The window needs scripts. The link opens the PDF.
+    await expect(page.locator(".site-resume")).toHaveAttribute("href", "/resume.pdf");
+    await expect(page.getByRole("link", { name: "Open as an email" })).toHaveAttribute("href", new RegExp(`^mailto:${person.email}`));
+    await page.goto("/projects");
+    await expect(page.locator("#build-title")).toBeVisible();
     for (const project of projects) {
       await expect(page.getByRole("heading", { name: project.name, exact: true })).toBeVisible();
       for (const spot of project.spots) await expect(page.getByText(spot.text)).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: "View résumé" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Open as an email" })).toHaveAttribute("href", new RegExp(`^mailto:${person.email}`));
-  });
-
-  test("the other pages are all there", async ({ page }) => {
     await page.goto("/about");
     await expect(page.locator(".city svg")).toBeVisible();
-    await expect(page.locator(".tools li")).toHaveCount(tools.flatMap(({ items }) => items).length);
-    await page.goto("/projects");
-    for (const { name } of projects) await expect(page.getByRole("article", { name })).toBeVisible();
+    await expect(page.locator(".tools li")).toHaveCount(tools.length);
+    for (const id of ["skills", "proof", "away"]) await expect(page.locator(`#${id}-title`)).toBeVisible();
   });
 
   test("the resources are all there", async ({ page }) => {
@@ -240,42 +260,98 @@ test.describe("with reduced motion", () => {
     await page.goto("/");
     await expect(page.locator("[data-stage]")).toHaveCSS("position", "relative");
     await expect(page.locator(".both img").first()).toBeVisible();
-    await page.locator("#about").scrollIntoViewIfNeeded();
+    await page.locator("#what-i-do").scrollIntoViewIfNeeded();
     await page.waitForTimeout(2000);
     await expect(page.locator("canvas")).toHaveCount(0);
     await expect(page.locator("[data-stage]")).toHaveAttribute("data-beat", "rest");
+    await expect(page.locator(".statement span span").last()).toHaveCSS("animation-name", "none");
+    await page.goto("/about");
     await expect(page.locator("#skills-title")).toHaveCSS("animation-name", "none");
   });
 });
 
-test("only confirmed links and claims are on the page", async ({ page }) => {
-  await page.goto("/");
-  const links = await page.getByRole("link", { includeHidden: true }).evaluateAll((all) => all.map((a) => a.getAttribute("href")!));
+test("only confirmed links and claims are on the pages", async ({ page }) => {
+  const links: string[] = [];
+  for (const path of ["/", "/about", "/projects"]) {
+    await page.goto(path);
+    links.push(...(await page.getByRole("link", { includeHidden: true }).evaluateAll((all) => all.map((a) => a.getAttribute("href")!))));
+    expect(await page.content()).not.toMatch(/curiousbees\.srmist|testimonial/i);
+  }
   const pinned = projects.map((p) => `${repoUrl(p)}/blob/${p.commit}/`);
   const external = new Set(links.filter((href) => href.startsWith("http") && !pinned.some((start) => href.startsWith(start))));
   expect([...external].sort()).toEqual([person.github, person.linkedin, person.instagram, person.threads, ...projects.map(repoUrl), ...projects.flatMap((p) => p.live ?? [])].sort());
-  expect(links.includes("/resume.pdf")).toBe(existsSync("public/resume.pdf"));
-  expect(await page.content()).not.toMatch(/curiousbees\.srmist|testimonial/i);
 });
 
-test("the résumé PDF is downloadable and viewable in a dialog", async ({ page }) => {
-  await page.goto("/");
-  const response = await page.request.get("/resume.pdf");
-  expect(response.ok()).toBe(true);
-  expect(response.headers()["content-type"]).toContain("application/pdf");
+test.describe("the résumé", () => {
+  test("opens from the menu bar on every page, with the PDF to download below it", async ({ page }) => {
+    const response = await page.request.get("/resume.pdf");
+    expect(response.headers()["content-type"]).toContain("application/pdf");
+    for (const { href } of menu) {
+      await page.goto(href);
+      const link = page.locator(".site-resume");
+      await link.click();
+      const dialog = page.getByRole("dialog", { name: "Résumé" });
+      const sheet = dialog.getByRole("img", { name: /^Résumé of/ });
+      await expect(sheet).toBeVisible();
+      // Drawn from the PDF that can be downloaded, not from an older one.
+      await expect(sheet).toHaveAttribute("src", `/resume/${createHash("sha256").update(await response.body()).digest("hex").slice(0, 8)}.avif`);
+      await expect.poll(() => sheet.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2200);
+      const download = dialog.getByRole("link", { name: "Download PDF" });
+      await expect(download).toHaveAttribute("download", person.resumeFile);
+      expect((await download.boundingBox())!.y).toBeGreaterThanOrEqual((await dialog.locator(".resume-stage").boundingBox())!.y + (await dialog.locator(".resume-stage").boundingBox())!.height);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(link).toBeFocused();
+      expect(page.url().endsWith(href)).toBe(true);
+    }
+  });
 
-  // From About, because the list around this button has a layout of its own that must not reach the window.
-  const viewButton = page.locator("#about").getByRole("button", { name: "View résumé" });
-  await viewButton.click();
-  const dialog = page.getByRole("dialog", { name: "Résumé preview" });
-  await expect(dialog).toBeVisible();
-  const frame = dialog.locator('iframe[src^="/resume.pdf"]');
-  await expect(frame).toBeVisible();
-  expect((await frame.boundingBox())!.width).toBeGreaterThan(1000);
-  await expect(dialog.getByRole("link", { name: "Download PDF" })).toHaveAttribute("download", person.resumeFile);
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
-  await expect(viewButton).toBeFocused();
+  test("the lens goes to the part that is asked for, and the sheet comes close enough to read", async ({ page }) => {
+    await page.goto("/resources");
+    const dialog = page.getByRole("dialog", { name: "Résumé" });
+    // "Close" comes to lie under the pointer, and the second click must not reach it.
+    await page.locator(".site-resume").dblclick();
+    await page.waitForTimeout(600);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.waitForTimeout(600);
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+    const lens = dialog.locator("[data-part=lens]");
+    const sheet = dialog.locator(".resume-paper");
+    const lensAt = async () => {
+      const [a, b] = [(await lens.boundingBox())!, (await sheet.boundingBox())!];
+      return (a.y + a.height / 2 - b.y) / b.height;
+    };
+    await dialog.getByRole("button", { name: "Education" }).click();
+    await expect(dialog.getByRole("button", { name: "Education" })).toHaveAttribute("aria-pressed", "true");
+    await page.mouse.move(2, 450);
+    await expect.poll(lensAt).toBeCloseTo(0.79, 1);
+    // Not its box on the screen, because the sheet leans after the pointer.
+    const width = () => sheet.evaluate((el: HTMLElement) => el.offsetWidth);
+    const small = await width();
+    await dialog.getByRole("button", { name: "Read it large" }).click();
+    await expect.poll(width).toBeGreaterThan(small * 1.5);
+    await settled(page);
+    await dialog.getByRole("button", { name: "Experience" }).click();
+    await expect.poll(async () => { const [a, b] = [(await sheet.boundingBox())!, (await dialog.locator(".resume-stage").boundingBox())!]; return (b.y - a.y) / a.height; }).toBeCloseTo(0.2, 1);
+    // A click on the sheet takes it back.
+    await sheet.click({ position: { x: 300, y: 400 } });
+    await expect.poll(width).toBe(small);
+    await settled(page);
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+  });
+
+  test("a click with a key held still opens the PDF in a tab of its own", async ({ page, context }) => {
+    await page.goto("/about");
+    const [tab] = await Promise.all([context.waitForEvent("page"), page.locator(".site-resume").click({ modifiers: ["ControlOrMeta"] })]);
+    expect(tab).toBeTruthy();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
 });
 
 test("React keeps the page the server sent, instead of building it again", async ({ page }) => {
@@ -284,8 +360,8 @@ test("React keeps the page the server sent, instead of building it again", async
   for (const path of ["/", "/about", "/projects", "/resources"]) {
     await page.goto(path);
     // The résumé only opens in a window once React has taken over.
-    await page.locator(".foot").getByRole("button", { name: "View résumé" }).click();
-    await expect(page.getByRole("dialog", { name: "Résumé preview" })).toBeVisible();
+    await page.locator(".foot").getByRole("link", { name: "Résumé" }).click();
+    await expect(page.getByRole("dialog", { name: "Résumé" })).toBeVisible();
   }
   expect(errors).toEqual([]);
 });
@@ -331,20 +407,16 @@ test("the menu leads to every page from every page, and marks where the visitor 
       await expect(bar.locator("[aria-current]")).toHaveText([title]);
     }
   }
-  await expect(page.locator(".foot").getByRole("navigation").getByRole("link")).toContainText(menu.map(({ title }) => title));
+  await expect(page.locator(".foot").getByRole("navigation").getByRole("link")).toContainText([...menu.map(({ title }) => title), "Résumé"]);
 });
 
 for (const path of ["about", "projects"])
-  test(`the ${path} page has its own title, preview and no dead links`, async ({ page }) => {
+  test(`the ${path} page has its own title and preview`, async ({ page }) => {
     await page.goto(`/${path}`);
     await expect(page).toHaveTitle(new RegExp(`^${path} \\| ${person.name}$`, "i"));
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^.{80,160}$/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${site}/${path}`);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`^${site}/opengraph-image`));
-    const hashes = await page.locator('main a[href*="#"]').evaluateAll((all) => all.map((a) => [a.getAttribute("href")!.startsWith("/#"), (a as HTMLAnchorElement).hash] as const));
-    expect(await page.evaluate((all) => all.filter((hash) => !document.querySelector(hash)), hashes.filter(([away]) => !away).map(([, hash]) => hash))).toEqual([]);
-    await page.goto("/");
-    expect(await page.evaluate((all) => all.filter((hash) => !document.querySelector(hash)), hashes.filter(([away]) => away).map(([, hash]) => hash))).toEqual([]);
   });
 
 test("the list beside the About page leads to each part and marks the one being read", async ({ page }) => {
@@ -356,6 +428,12 @@ test("the list beside the About page leads to each part and marks the one being 
     await expect(rail.locator("[aria-current]")).toHaveText(new RegExp(id, "i"));
     await settled(page);
   }
+  // These two have the whole width, and the list stays behind.
+  for (const id of ["skills", "proof"]) {
+    await rail.getByRole("link", { name: id }).click();
+    await expect.poll(() => hasLanded(page.locator(`#${id}`)), { message: id }).toBe(true);
+    await settled(page);
+  }
 });
 
 test("the projects page shows every category that has a project, and nothing else", async ({ page }) => {
@@ -363,15 +441,8 @@ test("the projects page shows every category that has a project, and nothing els
   const filled = categories.filter((category) => category.projects.length);
   await expect(page.locator(".category")).toHaveCount(filled.length);
   for (const { name, projects: shown } of filled) {
-    const category = page.getByRole("region", { name, exact: true });
-    for (const project of shown) {
-      const article = category.getByRole("article", { name: project.name });
-      const links = await article.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
-      expect(links).toEqual([...(project.live ? [project.live] : []), `/#${project.id}`, ...(project.repo ? [repoUrl({ repo: project.repo })] : [])]);
-      const picture = article.getByRole("img");
-      await picture.scrollIntoViewIfNeeded();
-      await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-    }
+    const articles = page.getByRole("region", { name, exact: true }).getByRole("article");
+    await expect(articles.getByRole("heading", { level: 3 })).toHaveText(shown.map((project) => project.name));
   }
 });
 

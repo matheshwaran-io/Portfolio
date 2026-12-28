@@ -1,6 +1,6 @@
 import { certificate, cloudInternship, course, projects, repoUrl } from "@/lib/content";
 import { LensPlate } from "./lens-plate";
-import { ResumeActions } from "./resume-viewer";
+import { ResumeLink } from "./resume";
 import { SectionHead } from "./section-head";
 
 /** The name and the dates, and the end of the sentence quoted next to the certificate. */
@@ -9,10 +9,10 @@ const reading = [
   { x: 0.66, y: 0.63 },
 ];
 
-export function Proof({ hasResume }: { hasResume: boolean }) {
+export function Proof() {
   return (
     <section id="proof" tabIndex={-1} aria-labelledby="proof-title" data-ground="light" className="section gutter">
-      <SectionHead id="proof">Move the lens over the certificate to read it up close. Everything below it is open to check.</SectionHead>
+      <SectionHead id="proof" title="Learning and proof">Move the lens over the certificate to read it up close. Everything below it is open to check.</SectionHead>
 
       <div className="certificate">
         <LensPlate
@@ -54,19 +54,17 @@ export function Proof({ hasResume }: { hasResume: boolean }) {
       </div>
 
       <dl className="proofs">
-        {hasResume && (
-          <div>
-            <dt>Résumé</dt>
-            <dd>
-              <ul>
-                <li>
-                  <span>Full Stack Developer résumé (PDF)</span>
-                  <ResumeActions />
-                </li>
-              </ul>
-            </dd>
-          </div>
-        )}
+        <div>
+          <dt>Résumé</dt>
+          <dd>
+            <ul>
+              <li>
+                <ResumeLink className="link">Full Stack Developer résumé</ResumeLink>
+                <span>One page, PDF</span>
+              </li>
+            </ul>
+          </dd>
+        </div>
         <div>
           <dt>Training</dt>
           <dd>

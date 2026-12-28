@@ -16,9 +16,12 @@ const goTo = (page: Page, p: number) =>
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  // The intro plays wherever the film does. Any key ends it.
+  // The intro plays wherever the film does. Escape ends it.
   await expect(page.locator(".intro:not([data-on])")).toHaveCount(0);
-  await page.keyboard.press("Shift");
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".intro")).toHaveCount(0, { timeout: 500 });
+  }).toPass();
   await expect(stage(page)).toHaveAttribute("data-view", /live|flat/);
   test.skip((await stage(page).getAttribute("data-view")) !== "live", "no graphics card");
 });
@@ -40,11 +43,36 @@ test("the intro leaves the name on the page, plays on the way back home, and sta
   await expect(intro).toHaveAttribute("data-on");
   await page.reload();
   await expect(intro).toHaveAttribute("data-on");
-  await page.goto("/#projects");
+  await page.goto("/#contact");
   await page.reload();
   // Less time than the intro would take.
   await expect(intro).toHaveCount(0, { timeout: 2000 });
-  await expect(page.locator("#projects")).toBeInViewport();
+  await expect(page.locator("#contact")).toBeInViewport();
+});
+
+test("the intro plays after a reload from further down, and a touch of the wheel does not end it", async ({ page }) => {
+  const intro = page.locator(".intro");
+  await goTo(page, 0.76);
+  await expect(stage(page)).toHaveAttribute("data-beat", "view");
+  await page.reload();
+  await expect(intro).toHaveAttribute("data-on");
+  await page.waitForTimeout(900);
+  await page.mouse.wheel(0, 3);
+  // The keys of a screenshot.
+  await page.keyboard.press("Meta+Shift+Digit5");
+  await page.waitForTimeout(900);
+  await expect(page.locator(".intro:not([data-open]) canvas:not([hidden])")).toHaveCount(1);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(intro).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  // The page scrolls again, and a click ends the intro.
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await page.reload();
+  await expect(intro).toHaveAttribute("data-on");
+  await page.waitForTimeout(800);
+  await page.mouse.click(700, 300);
+  await expect(intro).toHaveCount(0, { timeout: 1000 });
 });
 
 test("a rest before the first scroll is not taken for a slow device", async ({ page }) => {

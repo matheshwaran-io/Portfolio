@@ -29,20 +29,6 @@ export const menu = [
   { title: "Resources", href: "/resources" },
 ];
 
-/** The parts of the home page, in order. */
-export const sections = [
-  { id: "about", title: "About" },
-  { id: "skills", title: "Skills" },
-  { id: "journey", title: "Experience and education" },
-  { id: "projects", title: "Projects" },
-  { id: "build", title: "What I can build" },
-  { id: "proof", title: "Learning and proof" },
-  { id: "away", title: "Away from keyboard" },
-  { id: "contact", title: "Contact" },
-] as const;
-
-export type SectionId = (typeof sections)[number]["id"];
-
 /** The order here is the order everywhere: cases, skill columns, repositories. */
 export type ProjectId = "curiousbees" | "electify" | "eventdeck" | "gq";
 
@@ -246,17 +232,14 @@ export const projects: Project[] = [
   },
 ];
 
-/** What the Projects page needs to know. A project that is not a web app, such as a design, has no repository and no lens on the home page. */
-export type Shown = Pick<Project, "name" | "summary" | "role" | "stack" | "alt" | "sample" | "notes" | "live"> & { id: string; repo?: string };
-
 /** The Projects page, in this order. A category appears as soon as it has a project. */
-export const categories: { name: string; projects: Shown[] }[] = [
+export const categories: { name: string; projects: Project[] }[] = [
   { name: "Full Stack", projects },
   { name: "UI/UX", projects: [] },
   { name: "AI/ML", projects: [] },
 ];
 
-export const repoUrl = (project: { repo: string }) => `${person.github}/${project.repo}`;
+export const repoUrl = (project: Project) => `${person.github}/${project.repo}`;
 
 /** A file in the project's repository, or the address itself where the proof is a running site. */
 export const proofUrl = (project: Project, proof: string, lines = "") =>
@@ -267,7 +250,6 @@ export const course = {
   name: "MERN Full Stack Course",
   place: "GeeksforGeeks, Bengaluru",
   year: "Feb 2025",
-  text: "Completed training in Express.js, responsive interfaces and REST API design.",
   stack: ["MongoDB", "Express.js", "React", "Node.js"],
 };
 
@@ -275,7 +257,6 @@ export const cloudInternship = {
   name: "Cloud Virtual Internship (AWS Academy curriculum)",
   place: "AICTE–EduSkills · SRMIST, Kattankulathur",
   year: "Oct 2025 – Dec 2025",
-  text: "Completed a 10-week virtual internship.",
 };
 
 /** Additional skills from the résumé outside the code-proof matrix above. */
@@ -400,57 +381,7 @@ export const skillLayers: { name: string; skills: Skill[] }[] = [
   },
 ];
 
-export const journey: {
-  span: string;
-  /** In years, for the line on the time axis. */
-  from: number;
-  to: number;
-  title: string;
-  place: string;
-  text?: string;
-}[] = [
-  {
-    span: "25 May to 25 August 2026",
-    from: 2026.4,
-    to: 2026.65,
-    title: "Team Lead and Full Stack Developer Intern",
-    place: "CuriousBees, SRMIST",
-    text: "Collaborated in a 14-member intern team on an academic collaboration platform, delivered version\u00a02 and tested AWS S3 storage.",
-  },
-  {
-    span: "Jun 2025 – May 2027",
-    from: 2025.45,
-    to: 2027,
-    title: "Master of Computer Applications (MCA)",
-    place: "SRM Institute of Science and Technology",
-    text: "CGPA: 8.71/10",
-  },
-  {
-    span: cloudInternship.year,
-    from: 2025.75,
-    to: 2026,
-    title: cloudInternship.name,
-    place: cloudInternship.place,
-    text: cloudInternship.text,
-  },
-  {
-    span: course.year,
-    from: 2025.12,
-    to: 2025.12,
-    title: course.name,
-    place: course.place,
-    text: course.text,
-  },
-  {
-    span: "Jun 2021 – Apr 2025",
-    from: 2021.45,
-    to: 2025.3,
-    title: "Bachelor of Computer Applications (BCA)",
-    place: "Thiruvalluvar University",
-  },
-];
-
-/** The About page tells it in more detail, newest first. */
+/** Newest first. */
 export const experience: { place: string; title: string; span: string; text: string; points: { id?: ProjectId; text: string }[] }[] = [
   {
     place: "Three web apps",
@@ -465,7 +396,7 @@ export const experience: { place: string; title: string; span: string; text: str
   },
   {
     place: "CuriousBees",
-    title: journey[0].title,
+    title: "Team Lead and Full Stack Developer Intern",
     span: "25 May to 25 August 2026, SRMIST",
     text: "An academic collaboration platform for scholars, supervisors and university admins.",
     points: [

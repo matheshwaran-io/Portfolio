@@ -188,6 +188,25 @@
   }
 }
 
+.site-resume {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-weight: 560;
+  white-space: nowrap;
+
+  /* The button itself is lower than the area that takes the click. */
+  background: linear-gradient(var(--color-snow) 0 0) center / 100% 2.1rem no-repeat;
+  padding-inline: 0.7em;
+  color: var(--color-page);
+  transition: margin 0.6s var(--ease-focus);
+
+  .site-head[data-solid] > &,
+  html:has([data-stage]:not([data-beat="rest"])) .site-head > & {
+    margin-right: -0.7rem;
+  }
+}
+
 /* Small screens and large text keep the menu. The name and the email button are never far on the page itself. */
 @media (max-width: 56.2rem) {
   .site-name,
@@ -201,7 +220,7 @@
     /* In line with the page, but no narrower when the text is larger. */
     inset-inline: min(var(--gutter), max(20px, 4.6vw));
     gap: min(0.5rem, 2vw);
-    font-size: min(1.0625rem, 4vw);
+    font-size: min(1.0625rem, 3.6vw);
 
     nav {
       flex: 1;
@@ -307,6 +326,9 @@
       opacity: 0;
       pointer-events: none;
     }
+
+    /* A finger that starts to scroll opens the page instead. */
+    touch-action: none;
 
     canvas {
       width: 100%;
@@ -820,12 +842,13 @@
 
 .case-head {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem 4vw;
   align-items: end;
   margin-bottom: clamp(1.75rem, 4.5svh, 3.25rem);
 
   h3 {
-    font-size: clamp(2.5rem, 5.4vw, 6rem);
+    font-size: clamp(min(2.5rem, 13vw), 5.4vw, 6rem);
   }
 
   @media (min-width: 900px) {
@@ -1036,76 +1059,6 @@
 
 /* ---------- About ---------- */
 
-/* The short version: a few words, the face, and where to write. On a phone the last two stand side by side,
-   unless the visitor's text is too large for that. */
-.hello {
-  --focus: var(--color-coat);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3rem 1.5rem;
-  align-items: center;
-  /* An edge to see while it slides over the dark last frame of the film. */
-  border-top: 1px solid rgb(255 255 255 / 0.14);
-  padding-block: clamp(6rem, 17svh, 11rem);
-  background: var(--color-page);
-  color: var(--color-snow);
-
-  > :first-child {
-    flex: 1 0 100%;
-  }
-
-  > .card {
-    flex: 2 1 5.25rem;
-    /* The whole photo fits a phone held sideways. */
-    max-width: max(15rem, 68svh);
-  }
-
-  > :last-child {
-    flex: 1 1 10.5rem;
-  }
-
-  h2,
-  h3 {
-    margin-top: 0.5rem;
-    font-size: clamp(2.1rem, 3vw, 3.4rem);
-  }
-
-  /* Sharp as soon as a link to this section has brought a phone here. */
-  .focus-in {
-    animation-range-end: cover 22%;
-  }
-
-  h2 + p {
-    max-width: 34rem;
-    margin-top: 1.25rem;
-    color: var(--color-silver);
-    font-size: clamp(1.15rem, 1.35vw, 1.4rem);
-    line-height: 1.5;
-    text-wrap: pretty;
-  }
-
-  .link {
-    color: var(--color-snow);
-  }
-
-  .button {
-    margin-top: 1.75rem;
-  }
-
-  ul {
-    display: grid;
-    gap: 0.7rem;
-    justify-items: start;
-    margin-top: 1.4rem;
-  }
-
-  @media (min-width: 56.25rem) {
-    display: grid;
-    grid-template-columns: 1fr clamp(15rem, 26vw, 30rem) 1fr;
-    column-gap: clamp(2.5rem, 5vw, 6rem);
-  }
-}
-
 .card {
   container-type: inline-size;
   position: relative;
@@ -1175,22 +1128,17 @@
   }
 }
 
-.chip {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 2rem;
-  padding: 0.35rem 1.4rem 0.35rem 0.35rem;
-  overflow-wrap: anywhere;
-}
-
 .statement {
   max-width: 23ch;
   font-size: clamp(2.15rem, 5.2vw, 5.8rem);
   line-height: 1.04;
   text-wrap: pretty;
   view-timeline: --statement;
+
+  /* There each line gets a ground of its own, which must not cover the line above. */
+  @media (forced-colors: active) {
+    line-height: 1.3;
+  }
 
   span span {
     display: inline-block;
@@ -1207,103 +1155,63 @@
   }
 }
 
-.about {
-  display: grid;
-  gap: 2.5rem 6vw;
-  margin-top: clamp(4rem, 14svh, 9rem);
+/* It slides over the film, so it has to cover all of it. */
+#what-i-do {
+  min-height: 100lvh;
+}
 
-  > div {
-    max-width: 38rem;
+.more {
+  display: grid;
+  gap: 2rem 6vw;
+  align-items: end;
+  margin-top: clamp(3.5rem, 11svh, 7rem);
+
+  > :first-child {
+    max-width: 36rem;
     font-size: clamp(1.15rem, 1.35vw, 1.4rem);
     line-height: 1.5;
-
-    > p + p {
-      margin-top: 1.1em;
-    }
+    text-wrap: pretty;
   }
 
-  @media (min-width: 800px) {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.facts {
-  border-top: 1px solid rgb(12 14 17 / 0.18);
-
-  > div {
-    display: grid;
-    grid-template-columns: 6.6rem 1fr;
-    gap: 1rem;
-    align-items: baseline;
-    padding-block: 0.7rem;
-    border-bottom: 1px solid rgb(12 14 17 / 0.18);
+  > :last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
   }
 
-  dt {
-    color: var(--color-ink-soft);
+  @media (min-width: 56.25rem) {
+    grid-template-columns: 1fr auto;
   }
 }
 
-/* ---------- Résumé viewer ---------- */
+/* ---------- Résumé ---------- */
 
-.resume-actions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1.5rem;
-
-  button,
-  a {
-    min-height: 2.75rem;
-    align-items: center;
-    display: inline-flex;
-  }
-
-  .resume-direct {
-    display: none;
-  }
-
-  /* The viewer needs scripts, and Safari on phones cuts an embedded PDF off at the side. There, a plain link opens the file. */
-  @media (scripting: none), (pointer: coarse) {
-    .needs-script {
-      display: none;
-    }
-
-    .resume-direct {
-      display: inline-flex;
-    }
-  }
-}
-
-.resume-actions-buttons {
-  gap: 0.75rem;
-}
-
-.resume-dialog {
+.resume {
   width: 100%;
   max-width: none;
-  height: 100lvh;
+  height: 100dvh;
   max-height: none;
   margin: 0;
-  color: var(--color-snow);
-  background: var(--color-page);
   overflow: hidden;
+  outline: none;
+  background: var(--color-page);
+  color: var(--color-snow);
 
   &[open] {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
   }
 
   &::backdrop {
-    background: rgb(10 11 13 / 0.92);
+    background: var(--color-page);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     opacity: 0;
     transition:
-      opacity 0.28s,
-      overlay 0.28s allow-discrete,
-      display 0.28s allow-discrete;
+      opacity 0.3s,
+      overlay 0.3s allow-discrete,
+      display 0.3s allow-discrete;
 
     &[open] {
       opacity: 1;
@@ -1315,53 +1223,244 @@
       }
     }
   }
+
+  /* Beside the sheet there is room for its parts. */
+  @media (min-width: 75rem) {
+    &[open] {
+      grid-template: auto minmax(0, 1fr) auto / 15rem minmax(0, 60rem) 15rem;
+      justify-content: center;
+    }
+  }
 }
 
 .resume-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1.5rem;
-  border-bottom: 1px solid rgb(255 255 255 / 0.14);
-  padding-block: 0.65rem;
-  background: var(--color-raised);
+  padding-block: 0.4rem;
+  background: inherit;
+  view-transition-name: resume-bar;
+
+  p {
+    font-weight: 560;
+    letter-spacing: -0.02em;
+  }
+
+  span {
+    margin-left: 0.6em;
+    font-weight: 400;
+  }
+
+  @media (min-width: 75rem) {
+    grid-column: 1 / -1;
+  }
 }
 
-.resume-bar-title {
+.resume-parts {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  background: inherit;
+  view-transition-name: resume-parts;
+
+  button {
+    min-height: 2.5rem;
+    color: var(--color-steel);
+    text-decoration: underline 2px transparent;
+    text-underline-offset: 0.35em;
+    cursor: pointer;
+    transition:
+      color 0.25s,
+      text-decoration-color 0.25s;
+
+    &:is(:hover, [aria-pressed="true"]) {
+      color: var(--color-snow);
+    }
+
+    &[aria-pressed="true"] {
+      text-decoration-color: var(--color-coat);
+    }
+
+    @media (forced-colors: active) {
+      &[aria-pressed="false"] {
+        text-decoration: none;
+      }
+    }
+  }
+
+  /* A phone with very large text. The sheet needs the room more, and shows them all. */
+  @media (max-width: 19rem) {
+    height: 0;
+    visibility: hidden;
+  }
+
+  @media (min-width: 40rem) {
+    grid-template-columns: repeat(6, auto);
+    justify-content: center;
+    column-gap: 1.75rem;
+  }
+
+  @media (min-width: 75rem) {
+    grid-template-columns: auto;
+    align-content: center;
+    justify-content: start;
+  }
+}
+
+.resume-stage {
+  container-type: size;
+  display: grid;
+  place-content: safe center;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: radial-gradient(closest-side, #22262e, var(--color-page));
+
+  [data-near] > & {
+    overflow: auto;
+  }
+
+  @media (max-height: 34rem) {
+    overflow: hidden auto;
+  }
+
+  @media (min-width: 75rem) {
+    grid-row: 2;
+    grid-column: 2;
+
+    [data-near] > & {
+      grid-column: 2 / -1;
+    }
+  }
+}
+
+/* The sheet leans towards the pointer, and the light falls where it leans. */
+.resume-paper {
+  --x: 0;
+  --y: 0;
+  position: relative;
+  width: min(100cqw - 2 * var(--gutter), 96cqh / 1.414);
+  margin-block: 2cqh;
+  cursor: zoom-in;
+  view-transition-name: resume-paper;
+  transform: perspective(100rem) rotateX(calc(var(--y) * -5deg)) rotateY(calc(var(--x) * 8deg));
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.06),
+    0 3rem 5rem -1rem rgb(0 0 0 / 0.75);
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(90% 70% at calc(50% + var(--x) * 45%) calc(35% + var(--y) * 40%), transparent 30%, rgb(10 11 13 / 0.13));
+    pointer-events: none;
+    content: "";
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lay-down 1.1s var(--ease-focus) backwards;
+  }
+
+  [data-near] & {
+    width: max(44rem, min(100cqw - 2 * var(--gutter), 60rem));
+    margin-block: 1rem;
+    cursor: zoom-out;
+    transform: none;
+    animation: none;
+
+    &::after,
+    .lens,
+    .rim {
+      display: none;
+    }
+  }
+
+  /* In a window this low the whole sheet would be a stamp, so it scrolls. */
+  @media (max-height: 34rem) {
+    :not([data-near]) > .resume-stage > & {
+      width: min(100cqw - 2 * var(--gutter), 22rem);
+    }
+  }
+}
+
+@keyframes lay-down {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: perspective(100rem) translateY(22cqh) rotateX(52deg) rotateZ(-9deg) scale(0.86);
+  }
+}
+
+.resume-plate {
+  --zoom: 1.8;
+  --lens-size: 84cqw;
+
+  .plate-window {
+    --window: var(--h);
+    /* The lens may hang over the edge of the paper. */
+    overflow: visible;
+    border-radius: 2px;
+    background: #fff;
+    touch-action: none;
+
+    [data-near] & {
+      touch-action: auto;
+    }
+
+    @media (max-height: 34rem) {
+      touch-action: pan-y;
+    }
+  }
+
+  .behind {
+    background: #fff;
+  }
+
+  /* On white paper the coating is all that shows there is glass. */
+  .lens::after {
+    background:
+      radial-gradient(80% 60% at 30% -12%, rgb(139 132 255 / 0.3), transparent 70%), radial-gradient(closest-side, transparent 80%, rgb(12 14 17 / 0.16) 100%);
+  }
+
+  @media (max-width: 40rem) {
+    --lens-size: 96cqw;
+  }
+}
+
+.resume-end {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.9rem;
+  justify-content: center;
+  gap: 0.6rem;
+  padding-block: 0.9rem max(1.1rem, env(safe-area-inset-bottom));
+  background: inherit;
+  view-transition-name: resume-end;
+
+  .button {
+    padding-inline: min(1.4rem, 4vw);
+  }
+
+  @media (min-width: 75rem) {
+    grid-column: 1 / -1;
+  }
 }
 
-.resume-bar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 1.4rem;
-}
+/* Coming closer: only the sheet moves. What stands around it stays where it is, in front. */
+html:has(.resume[open]) {
+  view-transition-name: none;
 
-.resume-frame-wrap {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-height: 0;
-  padding-block: 1rem 1.25rem;
-}
+  &::view-transition {
+    background: none;
+  }
 
-.resume-frame {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 4px;
-  background: #fff;
-}
+  &::view-transition-group(*) {
+    z-index: 1;
+    animation-duration: 0.7s;
+    animation-timing-function: var(--ease-focus);
+  }
 
-.resume-fallback {
-  font-size: 0.95rem;
+  &::view-transition-group(resume-paper) {
+    z-index: 0;
+  }
 }
 
 /* ---------- Skills ---------- */
@@ -1538,132 +1637,6 @@
 
   dt {
     color: var(--color-ink-soft);
-  }
-}
-
-/* ---------- Experience and education ---------- */
-
-.axis,
-.journey li {
-  --lane: 54%;
-}
-
-.axis {
-  position: relative;
-  height: 2rem;
-  margin-top: clamp(2.5rem, 8svh, 5rem);
-  color: var(--color-ink-soft);
-  span {
-    position: absolute;
-    transform: translateX(-50%);
-
-    &:first-child {
-      transform: none;
-    }
-
-    &:last-child {
-      transform: translateX(-100%);
-    }
-  }
-}
-
-.journey li {
-  position: relative;
-  display: grid;
-  gap: 0.4rem 4%;
-  align-items: start;
-  padding-block: 1.8rem 2.2rem;
-  border-top: 1px solid rgb(12 14 17 / 0.18);
-
-  h3 {
-    font-size: clamp(1.35rem, 1.9vw, 1.95rem);
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1.2;
-  }
-
-  h3 + p {
-    margin-top: 0.3rem;
-  }
-
-  .text-ink-soft {
-    max-width: 36ch;
-    margin-top: 0.5rem;
-  }
-}
-
-.lane {
-  /* One line per year, shared by all rows. */
-  background: repeating-linear-gradient(90deg, rgb(12 14 17 / 0.13) 0 1px, transparent 1px calc((100% - 1px) / 6));
-
-  i {
-    position: absolute;
-    top: 0.95rem;
-    height: 5px;
-    border-radius: 3px;
-    background: var(--color-ink);
-
-    &[data-point] {
-      width: 11px !important;
-      height: 11px;
-      margin: -3px 0 0 -5px;
-      border-radius: 50%;
-    }
-  }
-
-  li:first-child & i {
-    background: var(--color-coat-ink);
-  }
-}
-
-@media (min-width: 900px) {
-  .axis {
-    width: var(--lane);
-    margin-left: auto;
-  }
-
-  .journey li {
-    grid-template-columns: 1fr var(--lane);
-
-    .lane {
-      position: absolute;
-      inset: 0 0 0 auto;
-      width: var(--lane);
-
-      i {
-        top: 2.35rem;
-      }
-    }
-  }
-}
-
-@media (max-width: 899px) {
-  .lane {
-    position: relative;
-    height: 2rem;
-    margin-top: 0.5rem;
-  }
-
-  /* There is no room for seven years side by side. */
-  .axis span:nth-child(even) {
-    display: none;
-  }
-}
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .lane i:not([data-point]) {
-      transform-origin: left;
-      animation: draw linear both;
-      animation-timeline: view();
-      animation-range: entry 60% cover 38%;
-    }
-  }
-}
-
-@keyframes draw {
-  from {
-    transform: scaleX(0);
   }
 }
 
@@ -1886,6 +1859,11 @@
   gap: 4vw;
   margin-top: clamp(2.5rem, 8svh, 5rem);
 
+  /* A phone with very large text. */
+  @media (max-width: 19rem) {
+    grid-template-columns: 1fr;
+  }
+
   li {
     border-top: 1px solid rgb(255 255 255 / 0.16);
     padding-top: 1rem;
@@ -1894,7 +1872,7 @@
   span {
     display: block;
     margin-left: -0.05em;
-    font-size: clamp(5rem, 26vw, 27rem);
+    font-size: min(26vw, 27rem);
     line-height: 0.9;
     transition: filter 0.6s var(--ease-focus);
   }
@@ -2292,16 +2270,8 @@
 .tools {
   margin-top: clamp(1.75rem, 4svh, 2.5rem);
 
-  h3 {
-    color: var(--color-silver);
-    font-weight: 500;
-  }
-
-  ul {
-    display: grid;
-    column-gap: 2.5rem;
-    margin-top: 0.75rem;
-  }
+  display: grid;
+  column-gap: 2.5rem;
 
   li {
     display: flex;
@@ -2341,9 +2311,7 @@
   }
 
   @media (min-width: 40rem) {
-    ul {
-      grid-template-columns: 1fr 1fr;
-    }
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -2446,89 +2414,17 @@
       vertical-align: 0.55em;
     }
   }
-}
 
-.show {
-  display: grid;
-  gap: 1.75rem 4.5vw;
-  align-items: start;
-  padding-block: clamp(2rem, 6svh, 3.5rem);
-
-  & + & {
-    border-top: 1px solid rgb(255 255 255 / 0.14);
-  }
-
-  figure {
-    overflow: clip;
-  }
-
-  img {
-    width: 100%;
-    height: auto;
-    border-radius: 4px;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
-  }
-
-  figcaption {
-    margin-top: 0.75rem;
-    color: var(--color-steel);
-    font-size: 0.95rem;
-  }
-
-  h3 {
-    font-size: clamp(2.1rem, 3.7vw, 4.2rem);
-  }
-
-  dl {
-    display: grid;
-    gap: 1rem;
-    margin-block: 1.5rem;
-  }
-
-  dt {
-    color: var(--color-steel);
-  }
-
-  dd {
-    color: var(--color-silver);
-    text-wrap: pretty;
-  }
-
-  @media (min-width: 56.25rem) {
-    grid-template-columns: 1.45fr 1fr;
-
-    /* The screen stays while the words beside it are read. */
-    figure {
-      position: sticky;
-      top: 6rem;
-    }
-  }
-}
-
-.show-summary {
-  margin-block: 1rem 0.5rem;
-  font-size: clamp(1.15rem, 1.35vw, 1.4rem);
-  line-height: 1.4;
-  text-wrap: pretty;
-}
-
-.show-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1rem;
-
-  .link {
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
+  /* Already on the first screen, so sharp before anyone scrolls. */
+  &:first-of-type .case:first-of-type .focus-in {
+    animation: none;
   }
 }
 
 /* ---------- Resources ---------- */
 
 /* The foot brings its own space. */
-main > :is(#resources, #projects):only-child {
+main > #resources {
   padding-bottom: 0;
 }
 

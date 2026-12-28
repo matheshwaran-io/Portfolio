@@ -13,7 +13,7 @@ export function Build() {
 
   return (
     <section id="build" tabIndex={-1} aria-labelledby="build-title" data-ground="light" className="section gutter">
-      <SectionHead id="build">Four kinds of work I have done before, and the projects that show each one.</SectionHead>
+      <SectionHead id="build" title="What I can build">Four kinds of work I have done before, and the projects that show each one.</SectionHead>
       <div className="build">
         <ul className="screens" aria-hidden>
           {projects.map((project) => (

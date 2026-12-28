@@ -6,7 +6,7 @@ import { canRender3d, play } from "@/lib/particles";
 
 const [firstName] = person.name.split(" ");
 
-/** The name, written in dust, comes down to its place on the first screen while the rest of the dust becomes the portrait. Any click, key or scroll opens the page at once. */
+/** The name, written in dust, comes down to its place on the first screen while the rest of the dust becomes the portrait. A click, a tap or a key opens the page at once. */
 export function Intro({ onEnd }: { onEnd: () => void }) {
   const box = useRef<HTMLDivElement>(null);
 
@@ -16,9 +16,10 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
     const photo = document.querySelector<HTMLImageElement>(".hero-photo")!;
     const look = getComputedStyle(el);
     const [visit] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
-    // Not wanted, too late, or the visitor is not at the start of the page.
-    if (look.display === "none" || look.opacity !== "1" || scrollY > 0 || visit?.type === "back_forward" || !canRender3d()) return onEnd();
+    // Not wanted, too late, or on the way back to a place further down.
+    if (look.display === "none" || look.opacity !== "1" || visit?.type === "back_forward" || !canRender3d()) return onEnd();
     el.dataset.on = "";
+    const began = performance.now();
 
     let stop = () => 0;
     let timer = 0;
@@ -29,8 +30,22 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
       timer = window.setTimeout(onEnd, seconds * 1000);
     };
     const now = () => open(0.35);
-    const signs = ["pointerdown", "keydown", "wheel", "scroll"];
-    signs.forEach((sign) => addEventListener(sign, now, { passive: true }));
+    const skip = (e: Event) => {
+      // Not for the second half of a double click on "Home", nor for the keys of a screenshot or a reload.
+      if (performance.now() - began < 600 || (e instanceof KeyboardEvent && !["Escape", "Enter", " ", "Tab", "ArrowDown", "PageDown"].includes(e.key))) return;
+      now();
+    };
+    // Scrolling waits. A finger resting on a trackpad is enough to scroll a little, and so is the last page still gliding.
+    // A reload would also go back to where the visitor was, away from the first screen.
+    const hold = () => {
+      // A link to a section hides the intro, so the page goes there.
+      if (look.display === "none") onEnd();
+      else if (!timer) scrollTo({ top: 0, behavior: "instant" });
+    };
+    hold();
+    addEventListener("scroll", hold);
+    const signs = ["pointerdown", "keydown"];
+    signs.forEach((sign) => addEventListener(sign, skip));
 
     const run = () => {
       if (timer) return;
@@ -63,7 +78,8 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
       clearTimeout(timer);
       clearTimeout(settling);
       removeEventListener("resize", resized);
-      signs.forEach((sign) => removeEventListener(sign, now));
+      removeEventListener("scroll", hold);
+      signs.forEach((sign) => removeEventListener(sign, skip));
     };
   }, [onEnd]);
 

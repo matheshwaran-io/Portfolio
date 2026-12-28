@@ -5,7 +5,7 @@ import { person } from "@/lib/content";
 import { mailto, message, topics, type Topic } from "@/lib/message";
 import { Foot } from "./foot";
 
-export function Contact({ hasResume }: { hasResume: boolean }) {
+export function Contact() {
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [topic, setTopic] = useState<Topic>(topics[0]);
@@ -66,7 +66,7 @@ export function Contact({ hasResume }: { hasResume: boolean }) {
           </div>
         </div>
 
-        <Foot hasResume={hasResume} />
+        <Foot />
       </div>
     </section>
   );

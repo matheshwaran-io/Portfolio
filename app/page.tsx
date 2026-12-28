@@ -1,16 +1,10 @@
-import { About } from "@/components/about";
-import { Away } from "@/components/away";
-import { Build } from "@/components/build";
 import { Contact } from "@/components/contact";
 import { Hero } from "@/components/hero";
-import { Journey } from "@/components/journey";
-import { Proof } from "@/components/proof";
 import { SiteHead } from "@/components/site-head";
-import { Skills } from "@/components/skills";
-import { Work } from "@/components/work";
-import { additionalSkills, journey, person, site, skillLayers } from "@/lib/content";
-import { lensPath } from "@/lib/glasses";
-import { hasResume } from "@/lib/resume";
+import { additionalSkills, education, person, site, skillLayers } from "@/lib/content";
+
+const statement =
+  "I build web apps for the moments that go wrong: two students after the last seat, one ticket scanned twice, a photo of today\u2019s code sent to a friend.";
 
 /** Several people share this name. This tells search engines which one the page is about. */
 const jsonLd = {
@@ -35,7 +29,7 @@ const jsonLd = {
         knowsLanguage: person.languages,
         sameAs: [person.github, person.linkedin, person.instagram, person.threads],
         affiliation: { "@type": "CollegeOrUniversity", name: "SRM Institute of Science and Technology", alternateName: "SRMIST" },
-        alumniOf: { "@type": "CollegeOrUniversity", name: journey.at(-1)!.place },
+        alumniOf: { "@type": "CollegeOrUniversity", name: education[1].place },
         knowsAbout: [...skillLayers.flatMap((layer) => layer.skills.map((skill) => skill.name)), ...additionalSkills.flatMap((group) => group.items)],
       },
     },
@@ -49,24 +43,31 @@ export default function Page() {
       <SiteHead />
       <main>
         <Hero />
-        <About hasResume={hasResume} />
-        <Skills />
-        <Journey />
-        <Work />
-        <Build />
-        <Proof hasResume={hasResume} />
-        <Away />
-        <Contact hasResume={hasResume} />
+        <section id="what-i-do" tabIndex={-1} aria-labelledby="what-i-do-title" data-ground="light" className="section gutter">
+          {/* Each word comes into focus as the page scrolls. The spaces stay outside, so lines break as usual. */}
+          <h2 id="what-i-do-title" className="statement display">
+            {statement.split(" ").map((word, i) => (
+              <span key={i}>
+                <span style={{ "--i": i } as React.CSSProperties}>{word}</span>{" "}
+              </span>
+            ))}
+          </h2>
+          <div className="more">
+            <p>
+              I&rsquo;m {person.name}, a full stack developer in {person.location}, in the second year of an MCA at SRM Institute of Science and Technology (SRMIST).
+            </p>
+            <p>
+              <a href="/projects" className="button bg-ink text-paper">
+                See my projects
+              </a>
+              <a href="/about" className="button border border-ink/30 hover:border-ink">
+                More about me
+              </a>
+            </p>
+          </div>
+        </section>
+        <Contact />
       </main>
-      <svg width="0" height="0" className="absolute" aria-hidden>
-        <clipPath id="lens-shape" clipPathUnits="objectBoundingBox">
-          <path d={lensPath} />
-        </clipPath>
-        <linearGradient id="coated" x1="0.2" y1="0" x2="0.5" y2="1">
-          <stop offset="0" stopColor="#6d68f0" />
-          <stop offset="0.6" stopColor="#14151c" />
-        </linearGradient>
-      </svg>
     </>
   );
 }
