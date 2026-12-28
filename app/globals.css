@@ -313,6 +313,7 @@
     inset: 0 0 auto;
     display: block;
     height: 100lvh;
+    /* The canvas paints the same: GROUND in particles.ts. */
     background: radial-gradient(70% 55% at 50% 46%, #16181d, var(--color-page));
     transition: opacity ease-in-out;
     /* When the scripts take too long, the page does not wait for them. */

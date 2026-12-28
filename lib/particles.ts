@@ -137,6 +137,15 @@ void main() {
   gl_Position = vec4(vAt / uStage * vec2(2.0, -2.0) + vec2(-1.0, 1.0), 0.0, 1.0);
 }`;
 
+/** The background of `.intro` in globals.css once more. A see-through canvas would lose the grains: a browser that converts colours for the screen drops light without opacity. */
+const GROUND = `${SHARED}
+in vec2 vAt;
+out vec4 color;
+void main() {
+  float far = min(length((vAt / uStage - vec2(0.5, 0.46)) / vec2(0.7, 0.55)), 1.0);
+  color = vec4(mix(vec3(22.0, 24.0, 29.0), vec3(10.0, 11.0, 13.0), far) / 255.0, 1.0);
+}`;
+
 /** The letters turn solid where the grains have arrived. */
 const LETTERS = `${SHARED}
 uniform vec4 uBox;
@@ -205,7 +214,7 @@ function scatter({ width, height }: ImageData, box: Box, count: number, weigh: (
 export function play(box: HTMLElement, text: string, title: HTMLElement, photo: HTMLImageElement, onOpen: () => void, time: number) {
   const canvas = box.appendChild(document.createElement("canvas"));
   canvas.ariaHidden = "true";
-  const gl = canvas.getContext("webgl2", { antialias: false, powerPreference: "high-performance" })!;
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" })!;
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
   let pixel = Math.min(devicePixelRatio, 3, Math.max(1, Math.sqrt(6e6 / (w * h))));
@@ -225,6 +234,7 @@ export function play(box: HTMLElement, text: string, title: HTMLElement, photo: 
     return { made, at: (name: string) => gl.getUniformLocation(made, name) };
   };
   const dust = program(DUST, DOT);
+  const ground = program(SHEET, GROUND);
   const letters = program(SHEET, LETTERS);
   const glow = program(SHEET, GLOW);
 
@@ -334,6 +344,14 @@ export function play(box: HTMLElement, text: string, title: HTMLElement, photo: 
     gl.uniform2f(at("uStage"), w, h);
     gl.uniform1f(at("uTime"), time);
   };
+  const clean = () => {
+    target(null);
+    load(ground, 0);
+    gl.uniform4f(ground.at("uBox"), 0, 0, w, h);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  // At once, or the canvas would be black until the first grains.
+  clean();
   const scene = (time: number, scale: number) => {
     const left = 1 - clamp((time - LEAVE) / FALL);
     const fall = middle * left ** 3 * (left * (left * 6 - 15) + 10);
@@ -395,7 +413,7 @@ export function play(box: HTMLElement, text: string, title: HTMLElement, photo: 
     blur(time, one, two, 3, 0, 1);
     blur(time, two, one, 0, 2.2, 1);
     blur(time, one, two, 8, 0, 1);
-    target(null);
+    clean();
     scene(time, pixel);
     blur(time, two, null, 0, 0, 1);
     if (time > OPEN) end();

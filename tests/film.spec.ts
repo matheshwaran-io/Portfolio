@@ -4,7 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 // and the fallback in site.spec.ts is what runs.
 test.use({
   channel: "chromium",
-  launchOptions: { args: ["--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] },
+  // Like a monitor with a colour profile of its own. Light without opacity gets lost there, and only there.
+  launchOptions: { args: ["--force-color-profile=display-p3-d65", "--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] },
 });
 
 const stage = (page: Page) => page.locator("[data-stage]");
@@ -73,6 +74,25 @@ test("the intro plays after a reload from further down, and a touch of the wheel
   await page.waitForTimeout(800);
   await page.mouse.click(700, 300);
   await expect(intro).toHaveCount(0, { timeout: 1000 });
+});
+
+test("the dust of the intro shows on a screen that converts colours", async ({ page }) => {
+  await page.reload();
+  await expect(page.locator(".intro")).toHaveAttribute("data-on");
+  const { width, height } = page.viewportSize()!;
+  // Above the name: before it is written only dust shines here.
+  const above = { x: 0, y: height * 0.2, width, height: height * 0.12 };
+  const lit = async () => {
+    const shot = (await page.screenshot({ clip: above })).toString("base64");
+    await expect(page.locator(".intro:not([data-open])")).toHaveCount(1);
+    return page.evaluate(async (shot) => {
+      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob());
+      const pen = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+      pen.drawImage(image, 0, 0);
+      return pen.getImageData(0, 0, image.width, image.height).data.filter((value, i) => i % 4 === 1 && value > 80).length;
+    }, shot);
+  };
+  await expect.poll(lit, { intervals: [100], timeout: 3000 }).toBeGreaterThan(500);
 });
 
 test("time in which nobody sees the page does not count against the intro", async ({ page }) => {
