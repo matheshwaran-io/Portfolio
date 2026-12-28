@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { menu, person, projects } from "../lib/content";
+import { menu, person } from "../lib/content";
 
 test("nothing pushes the page sideways", async ({ page, viewport }) => {
   await page.goto("/");
@@ -32,38 +32,6 @@ test("the resume can be read and downloaded on a phone", async ({ page, viewport
   expect(await dialog.locator(".resume-stage").evaluate((el) => el.scrollLeft)).toBe(200);
   await dialog.getByRole("button", { name: "Close" }).tap();
   await expect(dialog).toBeHidden();
-});
-
-test("a finger pulls the screen along under the lens, and still scrolls the page", async ({ page }) => {
-  await page.goto("/projects");
-  const { name, spots } = projects[2];
-  const article = page.getByRole("article", { name });
-  const plate = article.locator(".plate-window");
-  await expect(plate).toHaveCSS("touch-action", "pan-y");
-  await plate.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-  await expect(article.getByRole("button", { name: spots[0].title })).toHaveAttribute("aria-pressed", "true");
-  await page.waitForTimeout(1200);
-  const left = () => article.locator("[data-part=sheet]").evaluate((el) => el.getBoundingClientRect().left);
-  const start = await left();
-  const touch = (type: string, x: number) =>
-    plate.evaluate((el, [type, x]) => el.dispatchEvent(new PointerEvent(type as string, { pointerType: "touch", clientX: x as number, clientY: 400, bubbles: true })), [type, x]);
-  await touch("pointerdown", 340);
-  for (let x = 320; x >= 130; x -= 10) await touch("pointermove", x);
-  await touch("pointerup", 130);
-  await expect.poll(left).toBeLessThan(start - 100);
-  await expect(article.getByRole("button", { name: spots[1].title })).toHaveAttribute("aria-pressed", "true");
-  // Let go, it settles where that caption's own button would have put it.
-  await page.waitForTimeout(1500);
-  const settled = await left();
-  await article.getByRole("button", { name: spots[1].title }).tap();
-  await page.waitForTimeout(800);
-  expect(await left()).toBeCloseTo(settled, 0);
-  await article.getByRole("button", { name: spots[2].title }).tap();
-  // The lens stays on the screen: it is the picture that moves.
-  await expect.poll(() => article.evaluate((el) => {
-    const lens = el.querySelector("[data-part=lens]")!.getBoundingClientRect();
-    return lens.left > -20 && lens.right < innerWidth + 20 && el.querySelector("[data-part=sheet]")!.getBoundingClientRect().right < innerWidth + 1;
-  })).toBe(true);
 });
 
 for (const path of ["/", "/about", "/projects", "/architecture", "/resources"]) test(`everything meant to be tapped is big enough on ${path}`, async ({ page }) => {

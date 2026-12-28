@@ -86,7 +86,7 @@ export default async function Page() {
           </div>
           <figure className="card">
             {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
-            <img src="/about/card.avif" alt="Portrait of Matheshwaran R in a black suit and silver glasses" width={800} height={1000} />
+            <img src="/about/card.avif" alt="Portrait of Matheshwaran in a black suit and silver glasses" width={800} height={1000} />
             <figcaption>
               {person.name} <span>{person.location}</span>
             </figcaption>

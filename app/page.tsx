@@ -1,6 +1,6 @@
 import { Contact } from "@/components/contact";
 import { Hero } from "@/components/hero";
-import { KindWords, Toolkit, Worked } from "@/components/home-parts";
+import { About, KindWords, Toolkit, Worked } from "@/components/home-parts";
 import { SiteHead } from "@/components/site-head";
 import { additionalSkills, education, person, site, skillLayers } from "@/lib/content";
 
@@ -19,7 +19,7 @@ const jsonLd = {
         "@type": "Person",
         "@id": `${site}/#person`,
         name: person.name,
-        alternateName: ["Matheshwaran", "matheshwaran-io"],
+        alternateName: ["matheshwaran-io"],
         description: `${person.role} in ${person.location} and MCA student at SRMIST`,
         url: `${site}/`,
         image: `${site}/hero/portrait-1760.avif`,
@@ -44,6 +44,7 @@ export default function Page() {
       <SiteHead />
       <main>
         <Hero />
+        <About />
         <section id="what-i-do" tabIndex={-1} aria-labelledby="what-i-do-title" data-ground="paper" className="section gutter">
           {/* Each word comes into focus as the page scrolls. The spaces stay outside, so lines break as usual. */}
           <h2 id="what-i-do-title" className="statement display">

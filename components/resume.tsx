@@ -3,32 +3,29 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
 import { person } from "@/lib/content";
-import { LensPlate, type LensHandle } from "./lens-plate";
 
-/** The parts of the sheet, and where the lens lies to read each one. */
+/** The parts of the sheet, and how far down each one begins, as a share of its height. */
 const parts = [
-  { title: "Summary", x: 0.2, y: 0.165 },
-  { title: "Experience", x: 0.2, y: 0.25 },
-  { title: "Projects", x: 0.2, y: 0.37 },
-  { title: "Skills", x: 0.2, y: 0.685 },
-  { title: "Education", x: 0.2, y: 0.79 },
-  { title: "Training", x: 0.2, y: 0.9 },
+  { title: "Summary", y: 0.085 },
+  { title: "Experience", y: 0.153 },
+  { title: "Projects", y: 0.29 },
+  { title: "Skills", y: 0.63 },
+  { title: "Education", y: 0.754 },
+  { title: "Training", y: 0.853 },
 ];
 
 /** Opens the resume over the page it stands on. Without scripts, and with a key held for a new tab, it is a plain link to the PDF. */
 export const ResumeLink = (props: ComponentProps<"a">) => <a href="/resume.pdf" data-resume="" aria-haspopup="dialog" {...props} />;
 
-/** The resume as a sheet of paper under one lens of the glasses. A click brings it close enough to read as it is. */
+/** The resume as a sheet of paper. A click on it, or on the name of a part, brings it close enough to read. */
 export function Resume({ picture }: { picture: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
-  const lens = useRef<LensHandle>(null);
   /** When it last opened or closed. The link and "Close" lie in the same corner, so the second half of a double click would undo the first. */
   const changed = useRef(-1000);
   const [open, setOpen] = useState(false);
   const [near, setNear] = useState(false);
-  const [at, setAt] = useState(0);
 
   useEffect(() => {
     let link: HTMLElement | null = null;
@@ -59,25 +56,23 @@ export function Resume({ picture }: { picture: string }) {
     changed.current = performance.now();
     setOpen(false);
     setNear(false);
-    setAt(0);
   };
 
-  /** Closer, or back to the whole page, with the given point of the sheet staying in view. */
-  const move = (x: number, y: number) => {
+  /** Closer, or back to the whole page. The given point of the sheet comes to lie `from` the top of the window, as a share of its height. */
+  const move = (x: number, y: number, from = 0.4) => {
     const change = () => {
       flushSync(() => setNear(!near));
       const view = stage.current!;
       const sheet = paper.current!;
-      view.scrollTo({ left: x * sheet.offsetWidth - view.clientWidth / 2, top: y * sheet.offsetHeight - view.clientHeight * 0.4, behavior: "instant" });
+      view.scrollTo({ left: x * sheet.offsetWidth - view.clientWidth / 2, top: y * sheet.offsetHeight - view.clientHeight * from, behavior: "instant" });
     };
     if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) change();
     else document.startViewTransition(change);
   };
 
-  const pick = (i: number) => {
-    setAt(i);
-    if (near) stage.current!.scrollTo({ top: (parts[i].y - 0.045) * paper.current!.offsetHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-    else lens.current!.go(i);
+  const pick = (y: number) => {
+    if (near) stage.current!.scrollTo({ top: y * paper.current!.offsetHeight, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    else move(0, y, 0);
   };
 
   /** From -1 to 1, how far the pointer is from the middle of the window. The sheet leans that way. */
@@ -100,9 +95,9 @@ export function Resume({ picture }: { picture: string }) {
           </div>
 
           <ul className="resume-parts gutter" aria-label="Parts of the resume">
-            {parts.map(({ title }, i) => (
+            {parts.map(({ title, y }) => (
               <li key={title}>
-                <button type="button" aria-pressed={!near && i === at} onClick={() => pick(i)}>
+                <button type="button" onClick={() => pick(y)}>
                   {title}
                 </button>
               </li>
@@ -124,18 +119,8 @@ export function Resume({ picture }: { picture: string }) {
                 move((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height);
               }}
             >
-              <LensPlate
-                ref={lens}
-                stops={parts}
-                onStop={setAt}
-                ratio={3111 / 2200}
-                className="resume-plate"
-                // eslint-disable-next-line @next/next/no-img-element -- already sized and compressed
-                picture={<img src={picture} alt={`Resume of ${person.name}, ${person.role}. The PDF below holds it as text.`} width={2200} height={3111} draggable={false} />}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- the same picture, larger */}
-                <img src={picture} alt="" width={2200} height={3111} className="size-full" />
-              </LensPlate>
+              {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
+              <img src={picture} alt={`Resume of ${person.name}, ${person.role}. The PDF below holds it as text.`} width={2200} height={3111} draggable={false} />
             </div>
           </div>
 
@@ -147,7 +132,7 @@ export function Resume({ picture }: { picture: string }) {
             <a href="/resume.pdf" className="button border border-edge hover:border-snow">
               Open PDF
             </a>
-            <button type="button" onClick={() => move(0, parts[at].y)} className="button border border-edge hover:border-snow">
+            <button type="button" onClick={() => move(0, 0)} className="button border border-edge hover:border-snow">
               {near ? "Whole page" : "Read it large"}
             </button>
           </div>

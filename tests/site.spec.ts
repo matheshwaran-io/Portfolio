@@ -18,7 +18,7 @@ const settled = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().some((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")))).toBe(false);
 
 test("a link to a section puts its heading clear of the bar", async ({ page }) => {
-  for (const [path, ids] of [["/", ["what-i-do", "contact"]], ["/about", ["skills", "certificates", "away"]], ["/projects", [...projects.map(({ id }) => id), "build"]], ["/architecture", systems.map(({ id }) => id)]] as const) {
+  for (const [path, ids] of [["/", ["hello", "what-i-do", "contact"]], ["/about", ["skills", "certificates", "away"]], ["/projects", [...projects.map(({ id }) => id), "build"]], ["/architecture", systems.map(({ id }) => id)]] as const) {
     for (const id of ids) {
       await page.goto(`/resources`);
       await page.goto(`${path}#${id}`);
@@ -30,58 +30,42 @@ test("a link to a section puts its heading clear of the bar", async ({ page }) =
 test("the home page leads on to the projects and to About, and repeats neither", async ({ page }) => {
   for (const [name, path] of [["View projects", "/projects"], ["See my projects", "/projects"], ["More about me", "/about"]]) {
     await page.goto("/");
-    await page.getByRole("link", { name }).click();
+    await page.getByRole("link", { name }).first().click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
   }
   await page.goto("/");
-  await expect(page.locator("main > section[id]")).toHaveCount(6);
+  await expect(page.locator("main > section[id]")).toHaveCount(7);
   await expect(page.getByRole("article")).toHaveCount(0);
 });
 
-test.describe("projects", () => {
-  /** Middle of the lens, in shares of the picture under it. */
-  const lensAt = (article: Locator) =>
-    article.evaluate((el) => {
-      const [sheet, lens] = ["sheet", "lens"].map((part) => el.querySelector(`[data-part=${part}]`)!.getBoundingClientRect());
-      return { x: (lens.x + lens.width / 2 - sheet.x) / sheet.width, y: (lens.y + lens.height / 2 - sheet.y) / sheet.height };
-    });
-  const isAt = async (article: Locator, spot: { x: number; y: number }) =>
-    expect.poll(async () => { const at = await lensAt(article); return Math.hypot(at.x - spot.x, at.y - spot.y); }).toBeLessThan(0.01);
+test("Say hello leads to the contact links on the home page, from there and from any other page", async ({ page }) => {
+  const contact = page.locator("#hello");
+  for (const start of ["/projects", "/#contact"]) {
+    await page.goto(start);
+    await page.getByRole("link", { name: "Say hello" }).click();
+    await expect(page).toHaveURL(/\/#hello$/);
+    await expect.poll(() => hasLanded(contact), { message: start }).toBe(true);
+    await expect(page.locator(".intro")).toHaveCount(0);
+  }
+  await expect(contact.getByRole("link")).toHaveCount(5);
+  await expect(contact.getByRole("link", { name: person.email })).toHaveAttribute("href", `mailto:${person.email}`);
+  for (const link of await contact.getByRole("link").all()) await expect(link).toBeInViewport({ ratio: 1 });
+});
 
-  for (const project of projects) {
-    test(`each caption of ${project.name} moves the lens, and the lines it talks about are inside`, async ({ page }) => {
-      await page.goto("/projects");
+test.describe("projects", () => {
+  test("each tab under a screen shows its own words and file", async ({ page }) => {
+    await page.goto("/projects");
+    for (const project of projects) {
       const article = page.getByRole("article", { name: project.name });
-      for (const [i, spot] of project.spots.entries()) {
+      for (const spot of project.spots) {
         const button = article.getByRole("button", { name: spot.title });
         await button.click();
         await expect(button).toHaveAttribute("aria-pressed", "true");
-        await isAt(article, spot);
-        const outside = await article.evaluate((el, i) => {
-          const lens = el.querySelector("[data-part=lens]")!.getBoundingClientRect();
-          const lines = [...el.querySelectorAll("pre")[i].querySelectorAll("[data-key]")].map((line) => line.getBoundingClientRect());
-          return lines.filter((line) => line.top < lens.top || line.bottom > lens.bottom).length / lines.length;
-        }, i);
-        // A longer piece may start or end outside, but most of it has to be readable.
-        expect(outside, spot.title).toBeLessThan(0.34);
+        await expect(article.locator(".stops div:visible")).toHaveCount(1);
+        await expect(article.getByText(spot.text)).toBeVisible();
+        await expect(article.getByRole("link", { name: `Read ${spot.file} on GitHub` })).toHaveAttribute("href", proofUrl(project, spot.file, spot.lines));
       }
-    });
-  }
-
-  test("the lens follows the pointer, names the nearest place, and goes back to it", async ({ page }) => {
-    await page.goto("/projects");
-    const { name, spots } = projects[1];
-    const article = page.getByRole("article", { name });
-    const plate = article.locator(".plate-window");
-    await plate.scrollIntoViewIfNeeded();
-    const box = (await plate.boundingBox())!;
-    const near = { x: spots[2].x - 0.06, y: spots[2].y + 0.05 };
-    await page.mouse.move(box.x + near.x * box.width, box.y + near.y * box.height, { steps: 5 });
-    await isAt(article, near);
-    await expect(article.getByRole("button", { name: spots[2].title })).toHaveAttribute("aria-pressed", "true");
-    await page.mouse.move(box.x + box.width / 2, 2);
-    await page.mouse.move(2, 2);
-    await isAt(article, spots[2]);
+    }
   });
 
   test("the story opens from the keyboard, and every link leads to the right place", async ({ page }) => {
@@ -326,7 +310,7 @@ test.describe("the resume", () => {
     }
   });
 
-  test("the lens goes to the part that is asked for, and the sheet comes close enough to read", async ({ page }) => {
+  test("the sheet comes close enough to read, at the part that is asked for", async ({ page }) => {
     await page.goto("/resources");
     const dialog = page.getByRole("dialog", { name: "RESUME" });
     // "Close" comes to lie under the pointer, and the second click must not reach it.
@@ -340,26 +324,26 @@ test.describe("the resume", () => {
     await expect(dialog).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
-    const lens = dialog.locator("[data-part=lens]");
     const sheet = dialog.locator(".resume-paper");
-    const lensAt = async () => {
-      const [a, b] = [(await lens.boundingBox())!, (await sheet.boundingBox())!];
-      return (a.y + a.height / 2 - b.y) / b.height;
-    };
-    await dialog.getByRole("button", { name: "Education" }).click();
-    await expect(dialog.getByRole("button", { name: "Education" })).toHaveAttribute("aria-pressed", "true");
-    await page.mouse.move(2, 450);
-    await expect.poll(lensAt).toBeCloseTo(0.79, 1);
     // Not its box on the screen, because the sheet leans after the pointer.
     const width = () => sheet.evaluate((el: HTMLElement) => el.offsetWidth);
     const small = await width();
+    /** How far down the sheet the top of the window is. */
+    const from = async () => { const [a, b] = [(await sheet.boundingBox())!, (await dialog.locator(".resume-stage").boundingBox())!]; return (b.y - a.y) / a.height; };
+    await dialog.getByRole("button", { name: "Projects" }).click();
+    await expect.poll(width).toBeGreaterThan(small * 1.5);
+    await settled(page);
+    await expect.poll(from).toBeCloseTo(0.29, 1);
+    await dialog.getByRole("button", { name: "Experience" }).click();
+    await expect.poll(from).toBeCloseTo(0.15, 1);
+    // A click on the sheet takes it back.
+    await sheet.click({ position: { x: 300, y: 400 } });
+    await expect.poll(width).toBe(small);
+    await settled(page);
     await dialog.getByRole("button", { name: "Read it large" }).click();
     await expect.poll(width).toBeGreaterThan(small * 1.5);
     await settled(page);
-    await dialog.getByRole("button", { name: "Experience" }).click();
-    await expect.poll(async () => { const [a, b] = [(await sheet.boundingBox())!, (await dialog.locator(".resume-stage").boundingBox())!]; return (b.y - a.y) / a.height; }).toBeCloseTo(0.2, 1);
-    // A click on the sheet takes it back.
-    await sheet.click({ position: { x: 300, y: 400 } });
+    await dialog.getByRole("button", { name: "Whole page" }).click();
     await expect.poll(width).toBe(small);
     await settled(page);
     await dialog.getByRole("button", { name: "Close" }).click();
@@ -430,12 +414,13 @@ test("the menu leads to every page from every page, and marks where the visitor 
   await expect(page.locator(".foot").getByRole("navigation").getByRole("link")).toContainText([...menu.map(({ title }) => title), "RESUME"]);
 });
 
-for (const path of ["about", "projects", "architecture"])
-  test(`the ${path} page has its own title and preview`, async ({ page }) => {
-    await page.goto(`/${path}`);
-    await expect(page).toHaveTitle(new RegExp(`^${path} \\| ${person.name}$`, "i"));
+for (const { title, href } of menu.slice(1, -1))
+  test(`the ${title} page has its own title and preview`, async ({ page }) => {
+    await page.goto(href);
+    await expect(page).toHaveTitle(`${title} | ${person.name}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(title);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^.{80,160}$/);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${site}/${path}`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${site}${href}`);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`^${site}/opengraph-image`));
   });
 

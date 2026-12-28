@@ -5,7 +5,7 @@ import { System } from "@/components/system";
 import { systems } from "@/lib/architecture";
 import { person, projects, proofUrl, repoUrl } from "@/lib/content";
 
-const title = `Architecture | ${person.name}`;
+const title = `Architectures | ${person.name}`;
 const description = `How EventDeck and CuriousBees are built, by ${person.name}: follow one request through every layer of the system, down to the lines of code.`;
 
 export const metadata: Metadata = {
@@ -25,7 +25,7 @@ export default function Page() {
         <section id="architecture" tabIndex={-1} aria-labelledby="architecture-title" className="section">
           <div className="gutter section-head">
             <h1 id="architecture-title" className="display">
-              Architecture
+              Architectures
             </h1>
             <p className="section-lead">Two systems, opened up. Pick a journey and follow one request through every layer.</p>
           </div>

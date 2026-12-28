@@ -1,7 +1,6 @@
 import { systems } from "@/lib/architecture";
 import { proofUrl, repoUrl, type Project } from "@/lib/content";
 import { CaseScreen } from "./case-screen";
-import { CodeLayer } from "./code-layer";
 
 /** One project on one card: what it is for on the left, its screen on the right, and the whole story in a sheet. */
 export function Case({ project, i }: { project: Project; i: number }) {
@@ -56,10 +55,8 @@ export function Case({ project, i }: { project: Project; i: number }) {
           name={name}
           src={`/work/${id}`}
           alt={project.alt}
-          stops={spots.map(({ x, y, title, text, file, lines }) => ({ x, y, title, text, file, href: proofUrl(project, file, lines) }))}
-        >
-          <CodeLayer project={id} />
-        </CaseScreen>
+          stops={spots.map(({ title, text, file, lines }) => ({ title, text, file, href: proofUrl(project, file, lines) }))}
+        />
       </article>
 
       <div id={`${id}-story`} popover="auto" className="story" role="dialog" aria-labelledby={`${id}-story-title`}>

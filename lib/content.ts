@@ -7,7 +7,7 @@
 export const site = "https://www.matheshwaran.in";
 
 export const person = {
-  name: "Matheshwaran R",
+  name: "Matheshwaran",
   role: "Full Stack Developer",
   email: "r.matheshwaran.io@gmail.com",
   phone: "+91 70104 70598",
@@ -26,7 +26,7 @@ export const menu = [
   { title: "Home", href: "/#top", icon: "M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1Z" },
   { title: "About", href: "/about", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20c.8-3.6 3.8-5 7.5-5s6.7 1.4 7.5 5" },
   { title: "Projects", href: "/projects", icon: "M4 7.5A1.5 1.5 0 0 1 5.5 6h4l2 2.5h7A1.5 1.5 0 0 1 20 10v7.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z" },
-  { title: "Architecture", href: "/architecture", icon: "m12 3.5 8.5 4.3L12 12 3.5 7.8ZM3.5 12l8.5 4.3 8.5-4.3M3.5 16.2l8.5 4.3 8.5-4.3" },
+  { title: "Architectures", href: "/architecture", icon: "m12 3.5 8.5 4.3L12 12 3.5 7.8ZM3.5 12l8.5 4.3 8.5-4.3M3.5 16.2l8.5 4.3 8.5-4.3" },
   { title: "Resources", href: "/resources", icon: "M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z" },
 ];
 
@@ -34,9 +34,6 @@ export const menu = [
 export type ProjectId = "curiousbees" | "electify" | "eventdeck" | "gq";
 
 export type Spot = {
-  /** Where the lens rests on the screen, as fractions of its width and height. */
-  x: number;
-  y: number;
   title: string;
   text: string;
   file: string;
@@ -66,30 +63,24 @@ export const projects: Project[] = [
     id: "curiousbees",
     name: "CuriousBees",
     summary: "An academic collaboration platform for scholar-supervisor applications, Ph.D. research tracking, publications and university governance.",
-    role: "Team Lead and Full Stack Developer Intern, May–August 2026 (14-member team). Delivered version\u00a02.",
+    role: "Full Stack Developer Intern, May–August 2026 (14-member team)",
     stack: ["Next.js", "NestJS", "PostgreSQL", "Prisma", "Docker"],
     alt: "CuriousBees audit log: a table of administrative actions with the person, details, category, severity and time of each",
     sample: "The real interface, filled with sample data.",
     spots: [
       {
-        x: 0.19,
-        y: 0.42,
         title: "Only admins can open this page",
         text: "The route names the roles it accepts. A guard turns everyone else away before the log is read.",
         file: "apps/api/src/admin/audit.controller.ts",
         lines: "L8-L11",
       },
       {
-        x: 0.51,
-        y: 0.6,
         title: "A supervisor is assigned in full, or not at all",
         text: "The scholar limit is checked again, then the request and the scholar's account change in one transaction.",
         file: "apps/api/src/supervisor-requests/requests.service.ts",
         lines: "L268-L315",
       },
       {
-        x: 0.82,
-        y: 0.45,
         title: "Entries say what changed",
         text: "An entry can hold the person, their role and the target, with the state before and after.",
         file: "apps/api/src/admin/audit-helper.ts",
@@ -113,24 +104,18 @@ export const projects: Project[] = [
     alt: "Electify sign-in page: the headline “Elective registration, without the scramble” beside a grid of seats and a sign-in form",
     spots: [
       {
-        x: 0.19,
-        y: 0.62,
         title: "The last seat goes to one student",
         text: "Confirmed seats are counted again while the elective is locked. If none are left, the student is told to choose another.",
         file: "src/lib/seat-ops.ts",
         lines: "L40-L43",
       },
       {
-        x: 0.51,
-        y: 0.6,
         title: "Two students cannot block each other",
         text: "A registration locks all its electives in the same order as everyone else's, so submissions queue instead of deadlocking.",
         file: "src/app/actions/register.ts",
         lines: "L222-L230",
       },
       {
-        x: 0.82,
-        y: 0.5,
         title: "One sign-in at a time",
         text: "Signing in on a second device ends the first session. The server checks this again whenever it reads the session.",
         file: "src/lib/auth.ts",
@@ -156,24 +141,18 @@ export const projects: Project[] = [
     sample: "Fictional event and names, from the project's own demo data.",
     spots: [
       {
-        x: 0.19,
-        y: 0.5,
         title: "The first scan wins",
         text: "If two phones scan one ticket at the same moment, the database lets one through and the other sees who scanned it, and when.",
         file: "src/lib/server/checkin.ts",
         lines: "L66-L73",
       },
       {
-        x: 0.51,
-        y: 0.68,
         title: "Paid means verified",
         text: "The server recomputes Razorpay's signature before it trusts a payment. Payments run in test mode, and live keys are refused.",
         file: "src/lib/razorpay.ts",
         lines: "L33-L40",
       },
       {
-        x: 0.82,
-        y: 0.48,
         title: "A tier cannot be oversold",
         text: "The count only goes up while the total still fits the tier's capacity. If it does not fit, the whole booking is undone.",
         file: "src/lib/server/bookings.ts",
@@ -199,24 +178,18 @@ export const projects: Project[] = [
     sample: "The real interface, filled with sample data.",
     spots: [
       {
-        x: 0.2,
-        y: 0.66,
         title: "The count moves by itself",
         text: "The faculty screen listens to the database through Supabase Realtime, so each check-in appears without a refresh.",
         file: "src/components/TutorDashboard.tsx",
         lines: "L298-L344",
       },
       {
-        x: 0.51,
-        y: 0.4,
         title: "You have to be in the room",
         text: "The phone's position is compared with the room's, within 50 metres unless the class sets another distance. Online classes skip this.",
         file: "src/app/actions/attendance.ts",
         lines: "L203-L225",
       },
       {
-        x: 0.81,
-        y: 0.64,
         title: "A photo of the code soon stops working",
         text: "The code is rebuilt every ten seconds from a secret, and only the current and the previous one are accepted.",
         file: "src/lib/attendance.ts",
@@ -400,7 +373,7 @@ export const experience: { place: string; title: string; span: string; text: str
   },
   {
     place: "CuriousBees",
-    title: "Team Lead and Full Stack Developer Intern",
+    title: "Full Stack Developer Intern",
     span: "25 May to 25 August 2026, SRMIST",
     text: "An academic collaboration platform for scholars, supervisors and university admins.",
     points: [
@@ -475,7 +448,7 @@ export const offers: { title: string; text: string; seenIn: ProjectId[] }[] = [
   },
 ];
 
-export const away: { key: string; word?: string; text?: string }[] = [
+export const away = [
   { key: "A", word: "Action", text: "GTA 6, BGMI\n& an Odyssey biker" },
   { key: "F", word: "Film", text: "Cinephile" },
   { key: "K", word: "Kit", text: "Tech setup" },

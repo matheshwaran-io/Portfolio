@@ -152,6 +152,27 @@ test("the glasses can be turned by dragging, and swing back", async ({ page }) =
   await expect.poll(async () => (await stage(page).screenshot()).equals(still), { timeout: 8000 }).toBe(true);
 });
 
+test("a mouse further down the page does not wake the glasses", async ({ page }) => {
+  await page.locator("#contact").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  // The film still goes to its end, so its links are out of the way of the Tab key.
+  await expect(stage(page)).toHaveAttribute("data-beat", "on");
+  await page.waitForTimeout(500);
+  const drawn = await page.locator(".film canvas").evaluateHandle((canvas: HTMLCanvasElement) => {
+    const gl = canvas.getContext("webgl2")!;
+    const draw = gl.drawElements.bind(gl);
+    const count = { times: 0 };
+    gl.drawElements = (...what) => {
+      count.times++;
+      draw(...what);
+    };
+    return count;
+  });
+  await page.mouse.move(300, 300);
+  await page.mouse.move(900, 500, { steps: 20 });
+  await page.waitForTimeout(500);
+  expect(await drawn.evaluate(({ times }) => times)).toBe(0);
+});
+
 test("the year on GitHub stands there as a city, and names the day that is pointed at", async ({ page }) => {
   await page.goto("/about");
   const city = page.locator(".city");

@@ -1,8 +1,6 @@
 import { person } from "@/lib/content";
 import { HeroFilm } from "./hero-film";
 
-const [firstName, initial] = person.name.split(" ");
-
 const at = (enter: number, leave = 2) => ({ "--in": enter, "--out": leave }) as React.CSSProperties;
 
 /**
@@ -17,11 +15,8 @@ export function Hero() {
       <script dangerouslySetInnerHTML={{ __html: whenSeen }} />
       <HeroFilm>
         <div className="hero-copy gutter">
-          {/* The canvas of the intro writes the visible part. The initial is for screen readers and search engines. */}
-          <h1 className="display hero-word">
-            {firstName}
-            <span className="sr-only"> {initial}</span>
-          </h1>
+          {/* The canvas of the intro writes this word. */}
+          <h1 className="display hero-word">{person.name}</h1>
           <p className="hero-line">
             {person.role}. <span className="text-steel">I build the screen people use and the system that keeps it right.</span>
           </p>

@@ -468,7 +468,8 @@
     }
 
     nav a {
-      flex: 1;
+      /* The same room around each word, so the longest one has some too. */
+      flex: auto;
       flex-direction: column;
       justify-content: center;
       gap: 0.15rem;
@@ -901,7 +902,7 @@ html[data-turning] {
 }
 
 /* A wide screen has room for both lenses in one picture. */
-@media (min-aspect-ratio: 85/100) {
+@media not (max-aspect-ratio: 85/100) {
   .flat :is(.film-left, .film-right),
   .both figure + figure img {
     display: none;
@@ -1075,7 +1076,7 @@ html[data-turning] {
 
   h1,
   h2 {
-    font-size: clamp(min(2.9rem, 15vw), 7.6vw, 8.4rem);
+    font-size: clamp(min(2.9rem, 14vw), 7.6vw, 8.4rem);
   }
 
   @media (min-width: 900px) {
@@ -1113,74 +1114,6 @@ html[data-turning] {
     filter: blur(0.16em);
     opacity: 0.25;
   }
-}
-
-/* ---------- A picture with a lens on it ---------- */
-
-.plate {
-  container-type: inline-size;
-}
-
-.plate-window {
-  --w: max(100cqw, var(--least, 0px));
-  --h: calc(var(--w) * var(--ratio));
-  --window: min(var(--h), 118cqw);
-  --lens: var(--lens-size, min(var(--w) * 0.36, 94cqw));
-  position: relative;
-  height: var(--window);
-  overflow: clip;
-  border-radius: 6px;
-  touch-action: pan-y;
-  user-select: none;
-}
-
-.sheet {
-  position: absolute;
-  inset: 0 auto auto 0;
-  width: var(--w);
-  height: var(--h);
-
-  > img:first-child {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-.lens,
-.behind,
-.rim {
-  position: absolute;
-  inset: 0 auto auto 0;
-  will-change: transform;
-}
-
-.lens {
-  width: var(--lens);
-  height: calc(var(--lens) * 0.81);
-  overflow: hidden;
-  clip-path: url(#lens-shape);
-
-  /* The coating: a trace of violet along the top edge, and a little less light towards the rim. */
-  &::after {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(80% 60% at 30% -12%, rgb(139 132 255 / 0.3), transparent 70%), radial-gradient(closest-side, transparent 78%, rgb(0 0 0 / 0.28) 100%);
-    content: "";
-  }
-}
-
-.behind {
-  width: calc(var(--w) * var(--zoom, 1));
-  height: calc(var(--h) * var(--zoom, 1));
-}
-
-.rim {
-  width: calc(var(--lens) * 1.16);
-  max-width: none;
-  height: auto;
-  pointer-events: none;
 }
 
 /* ---------- Projects ---------- */
@@ -1379,76 +1312,11 @@ html[data-turning] {
   @media (max-width: 67.9rem) {
     max-width: none;
   }
-}
 
-.case-plate {
-  /* The code behind stays readable on a small card. */
-  --zoom: 1.4;
-  --lens-size: 50cqw;
-
-  /* So do the screens on a phone: the picture keeps this width and slides under the lens. */
-  @media (max-width: 67.9rem) {
-    --least: 740px;
-    --zoom: 1.45;
-    --lens-size: min(370px, 94cqw);
-  }
-
-  .plate-window {
+  > img {
+    width: 100%;
+    height: auto;
     border-radius: 0.7rem;
-  }
-
-  .behind {
-    --page: calc(var(--w) * var(--zoom));
-    background: #0b0c0f;
-  }
-
-  pre {
-    position: absolute;
-    top: calc(var(--page) * var(--top));
-    left: calc(var(--page) * 0.064);
-    width: calc(var(--page) * 0.288);
-    overflow: hidden;
-    color: #c9ced5;
-    font: 400 calc(var(--page) * 0.0108) / calc(var(--page) * 0.0173) var(--font-code);
-    letter-spacing: -0.01em;
-    white-space: pre;
-
-    &:nth-of-type(2) {
-      left: calc(var(--page) * 0.372);
-    }
-
-    &:nth-of-type(3) {
-      left: calc(var(--page) * 0.69);
-    }
-
-    span {
-      display: block;
-      opacity: 0.62;
-    }
-
-    [data-key] {
-      background: linear-gradient(90deg, rgb(139 136 255 / 0.2), rgb(139 136 255 / 0) 96%);
-      opacity: 1;
-    }
-
-    em,
-    b,
-    i {
-      font-weight: 400;
-      font-style: normal;
-    }
-
-    em {
-      color: #aba8ff;
-    }
-
-    b {
-      color: #fff;
-    }
-
-    i {
-      color: #858d97;
-    }
   }
 }
 
@@ -1728,6 +1596,98 @@ html[data-turning] {
   }
 }
 
+/* The band on Home. Three columns, and on a phone the text above the photo and the links. */
+.hello {
+  --air: clamp(6rem, 17svh, 11rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5rem 1.5rem;
+  /* It slides over the film, so it has to cover all of it. */
+  min-height: 100lvh;
+  /* An edge to see while it does. */
+  border-top: 1px solid var(--color-line);
+  padding-block: var(--air);
+  background: var(--color-page);
+
+  > div {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+  }
+
+  > :first-child {
+    flex: 1 0 100%;
+  }
+
+  > .card {
+    flex: 2 1 6rem;
+    align-self: center;
+    /* The whole photo fits a phone held sideways. */
+    max-width: max(15rem, 68svh);
+  }
+
+  > :last-child {
+    flex: 1 1 9.75rem;
+    scroll-margin-top: 5rem;
+  }
+
+  h2,
+  h3 {
+    margin-top: 0.5rem;
+    font-size: clamp(2.1rem, 3vw, 3.4rem);
+  }
+
+  /* Sharp as soon as a link to this place has brought a phone here. */
+  .focus-in {
+    animation-range-end: cover 22%;
+  }
+
+  h2 + p {
+    max-width: 34rem;
+    margin-top: 1.25rem;
+    color: var(--color-silver);
+    font-size: clamp(1.15rem, 1.35vw, 1.4rem);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .link {
+    color: var(--color-snow);
+  }
+
+  .button {
+    margin-top: 1.75rem;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.7rem;
+    justify-items: start;
+    margin-top: 1.4rem;
+  }
+
+  li a {
+    display: flex;
+    align-items: center;
+    gap: min(0.8rem, 2.4vw);
+    border: 1px solid var(--color-edge);
+    border-radius: 2rem;
+    padding: 0.35rem min(1.4rem, 4vw) 0.35rem 0.35rem;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 56.25rem) {
+    display: grid;
+    grid-template-columns: 1fr clamp(15rem, 26vw, 30rem) 1fr;
+    column-gap: clamp(2.5rem, 5vw, 6rem);
+
+    /* As tall as the band, so a link to it brings the whole band into view. */
+    > :last-child {
+      scroll-margin-top: var(--air);
+    }
+  }
+}
+
 .statement {
   max-width: 23ch;
   font-size: clamp(2.15rem, 5.2vw, 5.8rem);
@@ -1753,11 +1713,6 @@ html[data-turning] {
       }
     }
   }
-}
-
-/* It slides over the film, so it has to cover all of it. */
-#what-i-do {
-  min-height: 100lvh;
 }
 
 .more {
@@ -2256,25 +2211,11 @@ html[data-turning] {
   button {
     min-height: 2.5rem;
     color: var(--color-steel);
-    text-decoration: underline 2px transparent;
-    text-underline-offset: 0.35em;
     cursor: pointer;
-    transition:
-      color 0.25s,
-      text-decoration-color 0.25s;
+    transition: color 0.25s;
 
-    &:is(:hover, [aria-pressed="true"]) {
+    &:hover {
       color: var(--color-snow);
-    }
-
-    &[aria-pressed="true"] {
-      text-decoration-color: var(--color-coat);
-    }
-
-    @media (forced-colors: active) {
-      &[aria-pressed="false"] {
-        text-decoration: none;
-      }
     }
   }
 
@@ -2346,6 +2287,12 @@ html[data-turning] {
     content: "";
   }
 
+  > img {
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     animation: lay-down 1.1s var(--ease-focus) backwards;
   }
@@ -2357,9 +2304,7 @@ html[data-turning] {
     transform: none;
     animation: none;
 
-    &::after,
-    .lens,
-    .rim {
+    &::after {
       display: none;
     }
   }
@@ -2377,42 +2322,6 @@ html[data-turning] {
     opacity: 0;
     filter: blur(10px);
     transform: perspective(100rem) translateY(22cqh) rotateX(52deg) rotateZ(-9deg) scale(0.86);
-  }
-}
-
-.resume-plate {
-  --zoom: 1.8;
-  --lens-size: 84cqw;
-
-  .plate-window {
-    --window: var(--h);
-    /* The lens may hang over the edge of the paper. */
-    overflow: visible;
-    border-radius: 2px;
-    background: #fff;
-    touch-action: none;
-
-    [data-near] & {
-      touch-action: auto;
-    }
-
-    @media (max-height: 34rem) {
-      touch-action: pan-y;
-    }
-  }
-
-  .behind {
-    background: #fff;
-  }
-
-  /* On white paper the coating is all that shows there is glass. */
-  .lens::after {
-    background:
-      radial-gradient(80% 60% at 30% -12%, rgb(139 132 255 / 0.3), transparent 70%), radial-gradient(closest-side, transparent 80%, rgb(12 14 17 / 0.16) 100%);
-  }
-
-  @media (max-width: 40rem) {
-    --lens-size: 96cqw;
   }
 }
 
@@ -2751,6 +2660,13 @@ html:has(.resume[open]) {
   @media (min-width: 1000px) {
     grid-template-columns: 2fr 1fr;
   }
+
+  > img {
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+    box-shadow: 0 1px 2px rgb(12 14 17 / 0.12);
+  }
 }
 
 /* An upright one is as wide as its words need, on the other side of them. */
@@ -2763,42 +2679,6 @@ html:has(.resume[open]) {
     > :first-child {
       order: 1;
     }
-  }
-
-  .plate-window {
-    --window: var(--h);
-  }
-
-  .certificate-plate {
-    --zoom: 1.7;
-    --lens-size: 58cqw;
-  }
-}
-
-.certificate-plate {
-  /* Together these fit the name and both dates of the internship into the lens. */
-  --zoom: 1.48;
-  --lens-size: 46cqw;
-
-  .plate-window {
-    border-radius: 2px;
-    background: #fff;
-    box-shadow: 0 1px 2px rgb(12 14 17 / 0.12);
-  }
-
-  .behind {
-    background: #fff;
-  }
-
-  /* On white paper the coating is all that shows there is glass. */
-  .lens::after {
-    background:
-      radial-gradient(80% 60% at 30% -12%, rgb(139 132 255 / 0.3), transparent 70%), radial-gradient(closest-side, transparent 80%, rgb(12 14 17 / 0.16) 100%);
-  }
-
-  @media (max-width: 699px) {
-    --zoom: 2.15;
-    --lens-size: 66cqw;
   }
 }
 
@@ -2834,7 +2714,6 @@ html:has(.resume[open]) {
     margin-left: -0.05em;
     font-size: min(26vw, 27rem);
     line-height: 0.9;
-    transition: filter 0.6s var(--ease-focus);
   }
 
   p {
@@ -2845,16 +2724,6 @@ html:has(.resume[open]) {
   b {
     display: block;
     font-weight: 560;
-  }
-
-  [data-blank] {
-    color: var(--color-steel);
-
-    @media not (forced-colors: active) {
-      span {
-        filter: blur(0.075em);
-      }
-    }
   }
 }
 
@@ -3364,6 +3233,7 @@ html:has(.resume[open]) {
   margin-top: clamp(3.5rem, 11svh, 7rem);
 
   h2 {
+    margin-bottom: 1.5rem;
     border-bottom: 1px solid var(--color-line);
     padding-bottom: 1.1rem;
     font-size: clamp(1.9rem, 3vw, 3.2rem);
@@ -3374,10 +3244,6 @@ html:has(.resume[open]) {
       letter-spacing: 0;
       vertical-align: 0.55em;
     }
-  }
-
-  h2 + p {
-    margin-block: 0.9rem 1.5rem;
   }
 }
 
@@ -3994,9 +3860,7 @@ main > #resources {
     border: 1px solid var(--color-line);
   }
 
-  /* Not in the resume window, which also sits in here. */
-  nav > .link:not(:hover),
-  .resume-actions .link:not(:hover) {
+  nav > .link:not(:hover) {
     text-decoration-color: transparent;
   }
 

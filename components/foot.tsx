@@ -28,9 +28,7 @@ export function Foot() {
           ))}
           <ResumeLink className="link">RESUME</ResumeLink>
         </nav>
-        <p>
-          © {person.name}, {person.location}
-        </p>
+        <p>© {person.name}, Bengaluru Chennai</p>
       </div>
     </footer>
   );

@@ -1,6 +1,6 @@
-import { certificate, cloudCertificate, experience, person } from "@/lib/content";
+import { certificate, cloudCertificate, experience, person, projects } from "@/lib/content";
 import { tools } from "@/lib/tools";
-import { Icon } from "./channels";
+import { channels, Icon } from "./channels";
 
 const Head = ({ id, label, title, children }: { id: string; label: string; title: string; children?: React.ReactNode }) => (
   <header className="module-head">
@@ -13,6 +13,61 @@ const Head = ({ id, label, title, children }: { id: string; label: string; title
     {children}
   </header>
 );
+
+/** Three columns: who this is, the photo, and where to write. "Say hello" in the bar leads to the last one. */
+export function About() {
+  return (
+    <section id="about" tabIndex={-1} aria-labelledby="about-title" className="hello gutter">
+      <div>
+        <p className="text-steel">About</p>
+        <h2 id="about-title" className="display focus-in">
+          A little about me
+        </h2>
+        <p>
+          I&rsquo;m studying for an MCA at SRMIST. I spent the summer of 2026{" "}
+          <a href={`/projects#${projects[0].id}`} className="link">
+            building CuriousBees in a team of 14
+          </a>
+          , and I make apps that{" "}
+          <a href={`/projects#${projects[1].id}`} className="link">
+            hold up when everyone clicks at once
+          </a>
+          .
+        </p>
+        <a href="/about" className="button bg-snow text-page hover:bg-silver">
+          More about me <span aria-hidden>&rarr;</span>
+        </a>
+      </div>
+
+      <figure className="card focus-in">
+        {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
+        <img src="/about/card.avif" alt={`Portrait of ${person.name} in a black suit and silver glasses`} width={800} height={1000} loading="lazy" />
+        <figcaption>
+          {person.name} <span>{person.location}</span>
+        </figcaption>
+      </figure>
+
+      <div id="hello" tabIndex={-1}>
+        <p className="text-steel">Contact</p>
+        <h3 className="display focus-in">Say hello</h3>
+        <ul>
+          {channels.map(({ name, href, icon }) => (
+            <li key={name}>
+              <a href={href}>
+                <span className="disc">
+                  <Icon path={icon} />
+                </span>
+                {/* The address itself, where the column is wide enough for it. */}
+                {name === "Email" && <span className="max-xl:hidden">{person.email}</span>}
+                <span className={name === "Email" ? "xl:hidden" : undefined}>{name}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
 export function Worked() {
   return (

@@ -417,9 +417,13 @@ function Film({ progress, photo, lite, tall, onFrame, onReady, onFail }: FilmPro
   useEffect(() => {
     const s = live.current;
     const stage = gl.domElement.closest<HTMLElement>("[data-stage]")!;
-    const wake = () => invalidate();
+    // Further down the page the film stands still, so scrolling there draws nothing.
+    const wake = () => {
+      if (progress.current !== s.p) invalidate();
+    };
     const move = (e: PointerEvent) => {
       const r = stage.getBoundingClientRect();
+      if (r.bottom <= 0) return;
       const x = e.clientX - r.left;
       const y = e.clientY - r.top;
       if (s.drag.on) {
@@ -464,7 +468,7 @@ function Film({ progress, photo, lite, tall, onFrame, onReady, onFail }: FilmPro
       window.removeEventListener("pointerup", release);
       window.removeEventListener("pointercancel", release);
     };
-  }, [gl, invalidate]);
+  }, [gl, invalidate, progress]);
 
   useFrame((state, delta) => {
     const s = live.current;
@@ -490,9 +494,9 @@ function Film({ progress, photo, lite, tall, onFrame, onReady, onFail }: FilmPro
       s.drag.pitch = follow(s.drag.pitch, 0, 4, 0.002);
     }
 
-    const frame = shot(s.p, w, h, box.current);
+    const frame = shot(s.p, w, h, box.current, tall);
     const { glasses: g } = frame;
-    const world = worldBox(w, h, frame.look);
+    const world = worldBox(w, h, frame.look, tall);
     const u = uniforms;
     u.uDpr.value = state.viewport.dpr;
     u.uHeight.value = h;

@@ -38,7 +38,7 @@ export function SiteHead({ page = "/#top" }: { page?: string }) {
 
   return (
     <>
-      <a href={page === "/#top" ? "#what-i-do" : `#${page.slice(1)}`} className="button fixed top-3 left-3 z-50 -translate-y-24 bg-coat text-page focus:translate-y-0">
+      <a href={page === "/#top" ? "#about" : `#${page.slice(1)}`} className="button fixed top-3 left-3 z-50 -translate-y-24 bg-coat text-page focus:translate-y-0">
         Skip to content
       </a>
 
@@ -65,7 +65,7 @@ export function SiteHead({ page = "/#top" }: { page?: string }) {
         <div className="site-actions">
           <ResumeLink className="site-resume">RESUME</ResumeLink>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- like the menu: a page of its own, not one fetched into this one */}
-          <a href="/#contact" className="site-hello" aria-label="Say hello">
+          <a href="/#hello" className="site-hello" aria-label="Say hello">
             <span aria-hidden>👋</span>
             <span>Say hello</span>
           </a>

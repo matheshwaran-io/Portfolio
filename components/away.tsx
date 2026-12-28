@@ -7,17 +7,13 @@ export function Away() {
       <SectionHead id="away" title="Away from keyboard" />
       <ul className="away">
         {away.map(({ key, word, text }) => (
-          <li key={key} data-blank={!word || undefined}>
+          <li key={key}>
             <span className="display" aria-hidden>
               {key}
             </span>
-            {word ? (
-              <p className="whitespace-pre-line">
-                <b>{word}</b> {text}
-              </p>
-            ) : (
-              <p>Not decided yet</p>
-            )}
+            <p className="whitespace-pre-line">
+              <b>{word}</b> {text}
+            </p>
           </li>
         ))}
       </ul>

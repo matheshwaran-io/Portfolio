@@ -19,7 +19,7 @@ export function lensPoint(angle: number, grow = 0): [x: number, y: number] {
 }
 
 /** Height of a lens for a width of 1, and the same outline as an SVG path filling a 1 × 1 box. */
-export const LENS_H = 0.81;
+const LENS_H = 0.81;
 export const lensPath =
   "M" +
   Array.from({ length: 72 }, (_, i) => {
@@ -41,17 +41,14 @@ export const ramp = (v: number, a: number, b: number) => {
 
 export type Box = { x: number; y: number; w: number; h: number };
 
-/** The stage is taller than it is wide: a phone. One lens fills it, so the view passes from lens to lens. */
-export const isTall = (w: number, h: number) => w / h < 0.85;
-
 /**
  * One frame of the film at progress p (0 to 1). Everything is in stage pixels, y down.
  * The camera leans in on the glasses while the face behind them loses focus and light →
  * they turn round to show the wearer's side → both halves of the work are sharp through them →
  * they are put on, and everything is sharp.
+ * `tall` is an upright screen: one lens fills it, so the view passes from lens to lens.
  */
-export function shot(p: number, w: number, h: number, photo: Box) {
-  const tall = isTall(w, h);
+export function shot(p: number, w: number, h: number, photo: Box, tall: boolean) {
   const worn = { x: photo.x + WORN.x * photo.w, y: photo.y + WORN.y * photo.w, lens: WORN.lens * photo.w };
   const middle = { x: w / 2, y: h * (tall ? 0.45 : 0.47) };
 
@@ -100,8 +97,7 @@ export function shot(p: number, w: number, h: number, photo: Box) {
 const WORLD = { wide: { w: 1440, h: 900 }, tall: { w: 880, h: 900 } };
 
 /** Where that picture lies on the stage: it covers a wide stage, and runs off a tall one sideways. */
-export function worldBox(w: number, h: number, look: number): Box {
-  const tall = isTall(w, h);
+export function worldBox(w: number, h: number, look: number, tall: boolean): Box {
   const world = tall ? WORLD.tall : WORLD.wide;
   const s = tall ? Math.max(w / 400, h / 900) : Math.max(w / 1440, h / 900);
   return {

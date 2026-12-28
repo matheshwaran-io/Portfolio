@@ -53,7 +53,6 @@ export default function Page() {
                   <h2 className="display">
                     {category.name} <span>{category.projects.length}</span>
                   </h2>
-                  <p className="text-steel">Move the lens over a screen to read the code behind it.</p>
                   {category.projects.map((project, i) => (
                     <Case key={project.id} project={project} i={i} />
                   ))}

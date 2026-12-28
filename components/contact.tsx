@@ -59,7 +59,7 @@ export function Contact() {
                 <button type="button" onClick={copy} className="link needs-script min-h-11 cursor-pointer px-2">
                   <span aria-live="polite">{note || "Copy"}</span>
                 </button>
-                <span className="contact-meta block text-silver">
+                <span className="block text-silver">
                   <a href={person.phoneHref} className="link whitespace-nowrap">
                     {person.phone}
                   </a>{" "}
