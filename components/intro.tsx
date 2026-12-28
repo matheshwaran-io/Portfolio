@@ -39,11 +39,14 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
     // A reload would also go back to where the visitor was, away from the first screen.
     const hold = () => {
       // A link to a section hides the intro, so the page goes there.
-      if (look.display === "none") onEnd();
-      else if (!timer) scrollTo({ top: 0, behavior: "instant" });
+      if (look.display === "none") {
+        // At once: React only cleans up after the element is gone, and by then it no longer counts as hidden.
+        removeEventListener("scroll", hold);
+        onEnd();
+      } else if (!timer) scrollTo({ top: 0, behavior: "instant" });
     };
-    hold();
     addEventListener("scroll", hold);
+    hold();
     const signs = ["pointerdown", "keydown"];
     signs.forEach((sign) => addEventListener(sign, skip));
 

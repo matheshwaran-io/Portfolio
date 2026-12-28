@@ -5,9 +5,16 @@ const [firstName, initial] = person.name.split(" ");
 
 const at = (enter: number, leave = 2) => ({ "--in": enter, "--out": leave }) as React.CSSProperties;
 
+/**
+ * The address bar of desktop browsers prepares pages unseen, and tabs open in the background. The time limit of the intro, `give-up` in
+ * globals.css, starts when the page is first seen. In its first frame, because the clock of animations only catches up then.
+ */
+const whenSeen = `if(document.hidden)document.addEventListener("visibilitychange",()=>requestAnimationFrame(()=>document.querySelector(".intro")?.getAnimations().forEach((a)=>{a.currentTime=0})),{once:true})`;
+
 export function Hero() {
   return (
     <section id="top" className="hero" aria-label="Introduction">
+      <script dangerouslySetInnerHTML={{ __html: whenSeen }} />
       <HeroFilm>
         <div className="hero-copy gutter">
           {/* The canvas of the intro writes the visible part. The initial is for screen readers and search engines. */}

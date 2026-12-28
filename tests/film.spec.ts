@@ -75,6 +75,24 @@ test("the intro plays after a reload from further down, and a touch of the wheel
   await expect(intro).toHaveCount(0, { timeout: 1000 });
 });
 
+test("time in which nobody sees the page does not count against the intro", async ({ page }) => {
+  // As if the address bar had prepared the page unseen, with scripts that take longer than the intro waits for them.
+  await page.addInitScript(() => Object.defineProperty(document, "hidden", { value: true, configurable: true }));
+  let release = () => {};
+  const seen = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/**/*.js", (route) => seen.then(() => route.continue()));
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page.locator(".intro")).toHaveCSS("visibility", "hidden", { timeout: 6000 });
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { value: false });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  release();
+  await expect(page.locator(".intro")).toHaveAttribute("data-on");
+  await expect(page.locator(".intro")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".intro")).toHaveCount(0, { timeout: 10_000 });
+});
+
 test("a rest before the first scroll is not taken for a slow device", async ({ page }) => {
   await page.waitForTimeout(800);
   await page.mouse.wheel(0, 260);
