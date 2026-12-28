@@ -24,20 +24,21 @@ export const person = {
 /** The menu, in the bar and at the foot of every page. */
 export const menu = [
   { title: "Home", href: "/#top" },
-  { title: "About", href: "/#about" },
-  { title: "Projects", href: "/#projects" },
+  { title: "About", href: "/about" },
+  { title: "Projects", href: "/projects" },
   { title: "Resources", href: "/resources" },
 ];
 
+/** The parts of the home page, in order. */
 export const sections = [
-  { id: "about", title: "About", note: "Who I am and what I work on" },
-  { id: "skills", title: "Skills", note: "Each one linked to code that uses it" },
-  { id: "journey", title: "Experience and education", note: "2021 to 2027" },
-  { id: "projects", title: "Projects", note: "Four web apps and the code behind them" },
-  { id: "build", title: "What I can build", note: "And the projects that show it" },
-  { id: "proof", title: "Learning and proof", note: "Certificate, training, résumé and repositories" },
-  { id: "away", title: "Away from keyboard", note: "Gaming, bike rides, cinema and tech" },
-  { id: "contact", title: "Contact", note: "Write to me about a role" },
+  { id: "about", title: "About" },
+  { id: "skills", title: "Skills" },
+  { id: "journey", title: "Experience and education" },
+  { id: "projects", title: "Projects" },
+  { id: "build", title: "What I can build" },
+  { id: "proof", title: "Learning and proof" },
+  { id: "away", title: "Away from keyboard" },
+  { id: "contact", title: "Contact" },
 ] as const;
 
 export type SectionId = (typeof sections)[number]["id"];
@@ -245,7 +246,17 @@ export const projects: Project[] = [
   },
 ];
 
-export const repoUrl = (project: Project) => `${person.github}/${project.repo}`;
+/** What the Projects page needs to know. A project that is not a web app, such as a design, has no repository and no lens on the home page. */
+export type Shown = Pick<Project, "name" | "summary" | "role" | "stack" | "alt" | "sample" | "notes" | "live"> & { id: string; repo?: string };
+
+/** The Projects page, in this order. A category appears as soon as it has a project. */
+export const categories: { name: string; projects: Shown[] }[] = [
+  { name: "Full Stack", projects },
+  { name: "UI/UX", projects: [] },
+  { name: "AI/ML", projects: [] },
+];
+
+export const repoUrl = (project: { repo: string }) => `${person.github}/${project.repo}`;
 
 /** A file in the project's repository, or the address itself where the proof is a running site. */
 export const proofUrl = (project: Project, proof: string, lines = "") =>
@@ -437,6 +448,46 @@ export const journey: {
     title: "Bachelor of Computer Applications (BCA)",
     place: "Thiruvalluvar University",
   },
+];
+
+/** The About page tells it in more detail, newest first. */
+export const experience: { place: string; title: string; span: string; text: string; points: { id?: ProjectId; text: string }[] }[] = [
+  {
+    place: "Three web apps",
+    title: "Full Stack Developer",
+    span: "Sep to Nov 2026",
+    text: "Campus tools for the moments when many people click at once.",
+    points: [
+      { id: "electify", text: "elective registration that gives the last seat to one student, with 140+ automated tests" },
+      { id: "eventdeck", text: "event booking with 10-minute holds, QR tickets and Razorpay payments in test mode" },
+      { id: "gq", text: "check-in with a QR code that changes every ten seconds and a check on location" },
+    ],
+  },
+  {
+    place: "CuriousBees",
+    title: journey[0].title,
+    span: "25 May to 25 August 2026, SRMIST",
+    text: "An academic collaboration platform for scholars, supervisors and university admins.",
+    points: [
+      { text: "Worked in a team of 14 interns on scholar-supervisor applications, Ph.D. research tracking, publications and governance" },
+      { text: "Developed NestJS APIs and Prisma models for the role-based workflows of scholars, supervisors and admins" },
+      { text: "Added audit logging for administrative actions" },
+      { text: "Tested AWS S3 storage and contributed to the version\u00a02 handoff for university deployment" },
+    ],
+  },
+  {
+    place: "AICTE–EduSkills",
+    title: "Cloud Virtual Intern",
+    span: `${cloudInternship.year}, SRMIST`,
+    text: "Completed a 10-week virtual internship on the AWS Academy curriculum.",
+    points: [],
+  },
+];
+
+export const education: { label: string; title: string; place: string; note: string }[] = [
+  { label: "MCA", title: "Master of Computer Applications", place: "SRM Institute of Science and Technology", note: "Jun 2025 – May 2027, CGPA 8.71/10" },
+  { label: "BCA", title: "Bachelor of Computer Applications", place: "Thiruvalluvar University", note: "Jun 2021 – Apr 2025" },
+  { label: "Course", title: course.name, place: course.place, note: course.year },
 ];
 
 export const certificate = {

@@ -10,20 +10,10 @@ test("nothing pushes the page sideways", async ({ page, viewport }) => {
     await page.locator(`#${id}`).evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
     expect(await width(), id).toBe(viewport!.width);
   }
-  await page.goto("/resources");
-  expect(await width(), "resources").toBe(viewport!.width);
-});
-
-test("the index works by touch", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: /^Index/ }).tap();
-  const index = page.getByRole("dialog", { name: "Index" });
-  await index.getByRole("link", { name: "Projects" }).tap();
-  await expect(index).toBeHidden();
-  await expect(page.locator("#projects")).toBeInViewport();
-  await page.getByRole("button", { name: /^Index/ }).tap();
-  await index.getByRole("button", { name: /^Close/ }).tap();
-  await expect(index).toBeHidden();
+  for (const path of ["/about", "/projects", "/resources"]) {
+    await page.goto(path);
+    expect(await width(), path).toBe(viewport!.width);
+  }
 });
 
 test("the résumé opens as a file, because Safari on phones cuts off an embedded one", async ({ page }) => {
@@ -64,7 +54,7 @@ test("a finger pulls the screen along under the lens, and still scrolls the page
   })).toBe(true);
 });
 
-for (const path of ["/", "/resources"]) test(`everything meant to be tapped is big enough on ${path}`, async ({ page }) => {
+for (const path of ["/", "/about", "/projects", "/resources"]) test(`everything meant to be tapped is big enough on ${path}`, async ({ page }) => {
   await page.goto(path);
   const small = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("main a, main button, main summary, main input, main select, header a, header button")]

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Foot } from "@/components/foot";
 import { ResourceList } from "@/components/resource-list";
-import { SiteIndex } from "@/components/site-index";
+import { SiteHead } from "@/components/site-head";
 import { person } from "@/lib/content";
 import { hasResume } from "@/lib/resume";
 
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <SiteIndex page="/resources" />
+      <SiteHead page="/resources" />
       <main>
         <section id="resources" tabIndex={-1} aria-labelledby="resources-title" className="section">
           <div className="gutter">

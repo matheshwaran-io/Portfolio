@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { projects } from "../lib/content";
+import saved from "../lib/contributions.json";
+import { parseYear, sumUp } from "../lib/contributions";
 import { shot, WORN } from "../lib/glasses";
 import { mailto, message, topics } from "../lib/message";
 
@@ -49,4 +51,20 @@ test("every project has three pieces of code, each with marked lines", () => {
       expect(Number(column.split("\n")[0]), `${id} ${i}: marked lines and lens at the same height`).toBeCloseTo(spots[i].y, 5);
     });
   }
+});
+
+test("a year is read from GitHub's calendar, whatever order its days are in", () => {
+  const date = (i: number) => new Date(Date.UTC(2026, 0, 4 + i)).toISOString().slice(0, 10);
+  const day = (i: number, said: string) =>
+    `<td data-ix="1" data-date="${date(i)}" id="contribution-day-${i}" data-level="0"></td>\n<tool-tip id="tip-${i}" for="contribution-day-${i}" class="sr-only">${said} on January 1st.</tool-tip>`;
+  const said = Array.from({ length: 365 }, (_, i) => (i === 3 ? "1 contribution" : i === 4 ? "1,204 contributions" : "No contributions"));
+  // GitHub lists all Sundays first, then all Mondays, and so on.
+  const html = Array.from({ length: 365 }, (_, i) => i).sort((a, b) => (a % 7) - (b % 7) || a - b).map((i) => day(i, said[i])).join("");
+  const { from, counts } = parseYear(html);
+  expect(from).toBe("2026-01-04");
+  expect(counts.slice(2, 6)).toEqual([0, 1, 1204, 0]);
+  expect(sumUp(counts)).toEqual({ total: 1205, active: 2, streak: 2, most: 1204 });
+  expect(() => parseYear("<html>Something else</html>")).toThrow();
+  expect(new Date(saved.from).getUTCDay()).toBe(0);
+  expect(saved.counts.length).toBeGreaterThanOrEqual(365);
 });

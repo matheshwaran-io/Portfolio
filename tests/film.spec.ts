@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
   test.skip((await stage(page).getAttribute("data-view")) !== "live", "no graphics card");
 });
 
-test("the intro ends on the title by itself, and stays away from links to a section", async ({ page }) => {
+test("the intro leaves the name on the page, plays on the way back home, and stays away from links to a section", async ({ page }) => {
   const intro = page.locator(".intro");
   await page.reload();
   await expect(intro).toHaveAttribute("data-on");
@@ -33,8 +33,13 @@ test("the intro ends on the title by itself, and stays away from links to a sect
   await page.waitForTimeout(700);
   await expect(page.locator(".intro:not([data-open]) canvas:not([hidden])")).toHaveCount(1);
   await expect(intro).toHaveCount(0, { timeout: 10_000 });
-  await expect(page.getByText("Portfolio", { exact: true })).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
   await expect(page.getByRole("link", { name: "View projects" })).toBeVisible();
+  await page.goto("/about");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
+  await expect(intro).toHaveAttribute("data-on");
+  await page.reload();
+  await expect(intro).toHaveAttribute("data-on");
   await page.goto("/#projects");
   await page.reload();
   // Less time than the intro would take.
@@ -78,4 +83,38 @@ test("the glasses can be turned by dragging, and swing back", async ({ page }) =
   await page.mouse.move(720, 420, { steps: 4 });
   await page.mouse.up();
   await expect.poll(async () => (await stage(page).screenshot()).equals(still), { timeout: 8000 }).toBe(true);
+});
+
+test("the year on GitHub stands there as a city, and names the day that is pointed at", async ({ page }) => {
+  await page.goto("/about");
+  const city = page.locator(".city");
+  await city.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(city).toHaveAttribute("data-ready");
+  await page.waitForTimeout(3000);
+  const { x, y, width, height } = (await city.locator("canvas").boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height * 0.62);
+  await page.mouse.move(x + width / 2 + 2, y + height * 0.62);
+  await expect(city.locator("figcaption")).toHaveText(/^(No|\d+) contributions? on \d+ \w+ \d{4}$/);
+  // It turns under the pointer, and the page stays where it is.
+  const before = await city.locator("canvas").screenshot();
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 - 200, y + height * 0.62, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  expect((await city.locator("canvas").screenshot()).equals(before)).toBe(false);
+});
+
+test.describe("by touch", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("a tap on the city names the day", async ({ page }) => {
+    await page.goto("/about");
+    const city = page.locator(".city");
+    await city.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(city).toHaveAttribute("data-ready");
+    await page.waitForTimeout(3000);
+    const { x, y, width, height } = (await city.locator("canvas").boundingBox())!;
+    await page.touchscreen.tap(x + width / 2, y + height * 0.62);
+    await expect(city.locator("figcaption")).toHaveText(/^(No|\d+) contributions? on \d+ \w+ \d{4}$/);
+  });
 });

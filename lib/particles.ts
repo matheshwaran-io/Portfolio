@@ -1,15 +1,17 @@
 import { clamp, WORN } from "./glasses";
 
 /**
- * The intro, drawn by the graphics card alone: every grain knows its three places from the start, and the
+ * The intro, drawn by the graphics card alone: every grain knows its places from the start, and the
  * shaders work out where it is from the time. The processor only passes the time on, so it stays smooth.
  */
 
-/** Seconds at which the grains set out for the name, for the title and for the portrait, and at which the page opens. */
+/** Seconds at which the grains set out for the name, leave it as it comes down, and settle as the portrait, and at which the page opens. */
 const NAME = 0.55;
-const WORD = 2.6;
-const FACE = 3.1;
-const OPEN = 4.55;
+const LEAVE = 2.15;
+const FACE = 2.7;
+const OPEN = 4.1;
+/** How long the name takes to come down to its place on the page. */
+const FALL = 1.35;
 
 /** WebGL drawn by the processor takes every core it can get. Some browsers admit to it, others only show it in the name. */
 export function canRender3d() {
@@ -51,7 +53,10 @@ const DUST = `${SHARED}
 uniform float uPixel, uCount;
 uniform vec2 uGlasses;
 uniform vec3 uStarts;
-in vec4 aPath, aEnd, aTint;
+// How far the name still is from its place on the page.
+uniform float uFall;
+in vec2 aName;
+in vec4 aEnd, aTint;
 out vec3 vLight;
 out float vSoft;
 // Loose dust hangs in ribbons that twist as they drift. x and y are its place, z is how much the satin shines there.
@@ -65,12 +70,12 @@ vec3 ribbon(float along, float seed) {
   return vec3(p + current(p / uStage.y * 3.2, uTime * 0.5) * r * 0.03, pow(abs(sin(twist + 0.5)), 5.0));
 }
 void main() {
-  vec2 name = aPath.xy, word = aPath.zw, last = aEnd.xy, seed = aEnd.zw;
+  vec2 name = aName + vec2(0.0, uFall), last = aEnd.xy, seed = aEnd.zw;
   float face = aTint.a, h = uStage.y;
   vec3 loft = ribbon(float(gl_VertexID) / uCount, seed.y);
 
-  float toName = uTime - uStarts.x - late(name), toWord = toName + uStarts.x - uStarts.y;
-  float a = ease(toName), b = ease(toWord);
+  float toName = uTime - uStarts.x - late(aName), toLeave = toName + uStarts.x - uStarts.y;
+  float a = ease(toName), b = face * ease(toLeave);
   float c = face * ease((uTime - uStarts.z - 0.62 * min(distance(last, uGlasses) / (0.45 * h), 1.0) - 0.12 * seed.x) / 0.8);
 
   vec2 away = loft.xy - name;
@@ -78,10 +83,10 @@ void main() {
   vec2 p = name + (1.0 - a) * vec2(cos(turn) * away.x - sin(turn) * away.y, sin(turn) * away.x + cos(turn) * away.y);
 
   float flight = sin(3.14159 * b);
-  p = mix(p, face > 0.5 ? loft.xy - vec2(0.0, 0.05 * h) : word, b) + (current(p / h * 3.1, uTime * 0.7) * 0.13 + (seed - 0.5) * 0.05) * h * flight;
+  p = mix(p, loft.xy - vec2(0.0, 0.05 * h), b) + (current(p / h * 3.1, uTime * 0.7) * 0.13 + (seed - 0.5) * 0.05) * h * flight;
   p = mix(p, last, c) + current(p / h * 2.6 + 5.0, uTime * 0.6) * h * 0.06 * sin(3.14159 * c);
 
-  float still = max(a * (1.0 - b), max(b * (1.0 - face), c));
+  float still = max(a * (1.0 - b), c);
   float loose = 1.0 - still;
 
   // Loose grains drift out of focus, as they would in front of a lens. Few of them get large: that is enough, and cheap.
@@ -99,8 +104,8 @@ void main() {
   float lit = 0.3 + 0.7 * exp(-key * key) + 0.5 * smoothstep(uStarts.y, uStarts.y + 0.6, uTime) + 0.8 * loose * loft.z;
   float glitter = pow(0.5 + 0.5 * sin(uTime * (2.0 + 5.0 * seed.x) + luck * 60.0), 18.0);
   // Once the letters are solid, only a glitter is left on them.
-  float solid = max(firm(toName) * (1.0 - smoothstep(0.0, 0.1, b)), (1.0 - face) * firm(toWord));
-  float power = mix(0.62 * lit + 0.6 * glitter + 0.5 * max(sin(3.14159 * a), flight * (1.0 - face)), 0.03 + 0.22 * glitter, solid);
+  float solid = firm(toName) * (1.0 - smoothstep(0.0, 0.1, b));
+  float power = mix(0.62 * lit + 0.6 * glitter + 0.5 * sin(3.14159 * a), 0.03 + 0.22 * glitter, solid);
   power = mix(power, 0.78, c);
   power *= mix(1.0, 0.1, bokeh) * smoothstep(0.0, 0.5, uTime - 0.2 * seed.x);
 
@@ -132,10 +137,10 @@ void main() {
   gl_Position = vec4(vAt / uStage * vec2(2.0, -2.0) + vec2(-1.0, 1.0), 0.0, 1.0);
 }`;
 
-/** The letters turn solid where the grains have arrived, and fall apart where they leave. */
+/** The letters turn solid where the grains have arrived. */
 const LETTERS = `${SHARED}
 uniform vec4 uBox;
-uniform vec2 uWhen;
+uniform float uWhen;
 uniform vec2 uRise;
 uniform sampler2D uPicture;
 in vec2 vAt;
@@ -143,9 +148,8 @@ out vec4 color;
 void main() {
   float ink = texture(uPicture, (vAt - uBox.xy) / uBox.zw).a;
   if (ink == 0.0) discard;
-  float t = uTime - late(vAt);
-  ink *= firm(t - uWhen.x) * (1.0 - smoothstep(0.0, 0.3, t - uWhen.y));
-  float d = beam(vAt, uWhen.x + 0.8);
+  ink *= firm(uTime - late(vAt) - uWhen);
+  float d = beam(vAt, uWhen + 0.8);
   vec3 metal = mix(vec3(0.95, 0.957, 0.965), vec3(0.6, 0.63, 0.67), smoothstep(uRise.x, uRise.y, vAt.y));
   // The beam leaves the metal lit behind it, with a trace of violet at its edge, like the coating of the lenses.
   vec3 light = metal * mix(0.5, 1.0, smoothstep(0.9, -0.9, d)) + vec3(0.9) * exp(-d * d * 4.0) + vec3(0.2, 0.18, 0.5) * exp(-(d - 0.8) * (d - 0.8) * 3.0);
@@ -197,8 +201,8 @@ function scatter({ width, height }: ImageData, box: Box, count: number, weigh: (
   return grains;
 }
 
-/** Plays the intro in `box` from second `time` on and calls back when the page may be shown. Returns a way to stop, which tells how far it got. */
-export function play(box: HTMLElement, first: string, title: HTMLElement, photo: HTMLImageElement, onOpen: () => void, time: number) {
+/** Plays the intro in `box` from second `time` on, with `text` ending up where `title` stands, and calls back when the page may be shown. Returns a way to stop, which tells how far it got. */
+export function play(box: HTMLElement, text: string, title: HTMLElement, photo: HTMLImageElement, onOpen: () => void, time: number) {
   const canvas = box.appendChild(document.createElement("canvas"));
   canvas.ariaHidden = "true";
   const gl = canvas.getContext("webgl2", { antialias: false, powerPreference: "high-performance" })!;
@@ -234,59 +238,51 @@ export function play(box: HTMLElement, first: string, title: HTMLElement, photo:
     return made;
   };
 
-  // The title is written exactly as the page writes it, letter by letter, so that the page can take over unseen.
+  // The name is written exactly as the page writes it, letter by letter, so that the page can take over unseen.
   const style = getComputedStyle(title);
   // Safari takes the width of the letters from the canvas itself, and only if that stands in the page.
   const sheet = box.appendChild(document.createElement("canvas"));
   sheet.hidden = true;
   sheet.style.fontStretch = style.fontStretch;
   const pen = sheet.getContext("2d", { willReadFrequently: true })!;
-  const font = (size: number) => `${style.fontWeight} semi-expanded ${size}px ${style.fontFamily}`;
-  const track = parseFloat(style.letterSpacing) / parseFloat(style.fontSize);
-  const write = (text: string, size: number, x: number, baseline: number) => {
-    const box = { x: 0, y: baseline - size, w, h: size * 1.35 };
-    sheet.width = Math.round(w * pixel);
-    sheet.height = Math.round(box.h * pixel);
-    pen.scale(pixel, pixel);
-    pen.font = font(size);
-    [...text].forEach((letter, i) => pen.fillText(letter, x + pen.measureText(text.slice(0, i + 1)).width - pen.measureText(letter).width + i * track * size, size));
-    const image = pen.getImageData(0, 0, sheet.width, sheet.height);
-    return { box, rise: [baseline - size * 0.62, baseline + size * 0.02], picture: texture(sheet), scatter: (count: number) => scatter(image, box, count, (at) => image.data[at + 3]) };
-  };
-
-  pen.font = font(100);
-  const gutter = title.getBoundingClientRect().left;
-  const nameSize = ((w - 2 * gutter) / (pen.measureText(first).width + (first.length - 1) * track * 100)) * 100;
-  const name = write(first, nameSize, gutter, innerHeight * 0.46 + nameSize * 0.3);
-  const place = title.getBoundingClientRect();
   const size = parseFloat(style.fontSize);
-  pen.font = font(size);
-  const { fontBoundingBoxAscent, fontBoundingBoxDescent } = pen.measureText(first);
+  const track = parseFloat(style.letterSpacing);
+  const font = `${style.fontWeight} semi-expanded ${size}px ${style.fontFamily}`;
+  const place = title.getBoundingClientRect();
+  pen.font = font;
+  const { fontBoundingBoxAscent, fontBoundingBoxDescent } = pen.measureText(text);
   const up = Math.round(fontBoundingBoxAscent);
-  const word = write(title.textContent, size, place.left, place.top + Math.floor((place.height - up - Math.round(fontBoundingBoxDescent)) / 2) + up);
+  const baseline = place.top + Math.floor((place.height - up - Math.round(fontBoundingBoxDescent)) / 2) + up;
+  const line = { x: 0, y: baseline - size, w, h: size * 1.35 };
+  sheet.width = Math.round(w * pixel);
+  sheet.height = Math.round(line.h * pixel);
+  pen.scale(pixel, pixel);
+  pen.font = font;
+  [...text].forEach((letter, i) => pen.fillText(letter, place.left + pen.measureText(text.slice(0, i + 1)).width - pen.measureText(letter).width + i * track, size));
+  const written = pen.getImageData(0, 0, sheet.width, sheet.height);
+  const name = texture(sheet);
+  // It appears in the middle of the screen.
+  const middle = innerHeight * 0.46 + size * 0.3 - baseline;
 
-  // Two grains in five write the title, the others drift on and become the portrait.
+  // Two grains in five stay with the name, the others leave it and become the portrait.
   const count = Math.round(clamp((w * h) / 11, 30000, 120000));
-  const writes = (i: number) => i % 5 < 2;
-  const nameGrains = name.scatter(count);
-  const wordGrains = word.scatter(Math.ceil((count * 2) / 5));
-  const grains = new Float32Array(count * 12);
-  let written = 0;
+  const stays = (i: number) => i % 5 < 2;
+  const places = scatter(written, line, count, (at) => written.data[at + 3]);
+  const grains = new Float32Array(count * 10);
   for (let i = 0; i < count; i++) {
-    const from = nameGrains[i] ?? nameGrains[0];
-    const to = writes(i) ? (wordGrains[written++] ?? wordGrains[0]) : from;
-    grains.set([from.x, from.y, to.x, to.y, to.x, to.y, Math.random(), Math.random(), 0.5, 0.55, 0.7, writes(i) ? 0 : 1], i * 12);
+    const { x, y } = places[i] ?? places[0];
+    grains.set([x, y, x, y, Math.random(), Math.random(), 0.5, 0.55, 0.7, stays(i) ? 0 : 1], i * 10);
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, grains, gl.DYNAMIC_DRAW);
   let every = 1;
   const thin = (step: number) => {
     every = step;
-    ["aPath", "aEnd", "aTint"].forEach((label, i) => {
+    for (const [label, length, from] of [["aName", 2, 0], ["aEnd", 4, 8], ["aTint", 4, 24]] as const) {
       const at = gl.getAttribLocation(dust.made, label);
       gl.enableVertexAttribArray(at);
-      gl.vertexAttribPointer(at, 4, gl.FLOAT, false, 48 * every, i * 16);
-    });
+      gl.vertexAttribPointer(at, length, gl.FLOAT, false, 40 * every, from);
+    }
   };
   thin(1);
 
@@ -297,20 +293,20 @@ export function play(box: HTMLElement, first: string, title: HTMLElement, photo:
     pen.drawImage(photo, 0, 0, 480, 480);
     const image = pen.getImageData(0, 0, 480, 480);
     const bright = (at: number) => (image.data[at] * 0.3 + image.data[at + 1] * 0.59 + image.data[at + 2] * 0.11) * (image.data[at + 3] / 255);
-    const points = scatter(image, { x: face.left, y: face.top, w: face.width, h: face.height }, count - written, (at) => Math.max(0, bright(at) - 12) ** 0.55);
+    const points = scatter(image, { x: face.left, y: face.top, w: face.width, h: face.height }, Math.floor((count * 3) / 5), (at) => Math.max(0, bright(at) - 12) ** 0.55);
     // On a first visit Safari draws nothing while it prepares the photo for the screen. Then it is asked again.
     if (!points.length) return void setTimeout(portrait, 50);
     // On a small screen the grains crowd. Together they still give the same light.
     const crowd = Math.max(1, (14 * points.length) / (face.width * face.height));
     let next = 0;
     for (let i = 0; i < count; i++) {
-      if (writes(i)) continue;
+      if (stays(i)) continue;
       const { x, y, from } = points[next++] ?? points[0];
-      grains.set([x, y], i * 12 + 4);
+      grains.set([x, y], i * 10 + 2);
       // Half silver: the photo brings the full colour. Where the grains lie closer, each one gives less light.
       const grey = bright(from);
       const share = crowd * 510 * Math.max(0.05, grey / 255) ** 0.55;
-      grains.set([0, 1, 2].map((k) => (image.data[from + k] + grey) / share), i * 12 + 8);
+      grains.set([0, 1, 2].map((k) => (image.data[from + k] + grey) / share), i * 10 + 6);
     }
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, grains);
   };
@@ -339,20 +335,20 @@ export function play(box: HTMLElement, first: string, title: HTMLElement, photo:
     gl.uniform1f(at("uTime"), time);
   };
   const scene = (time: number, scale: number) => {
+    const left = 1 - clamp((time - LEAVE) / FALL);
+    const fall = middle * left ** 3 * (left * (left * 6 - 15) + 10);
     load(letters, time);
-    for (const [{ box, rise, picture }, comes, goes] of [[name, NAME, WORD + 0.05], [word, WORD, Infinity]] as const) {
-      if (time < comes || time > goes + 1) continue;
-      gl.bindTexture(gl.TEXTURE_2D, picture);
-      gl.uniform4f(letters.at("uBox"), box.x, box.y, box.w, box.h);
-      gl.uniform2f(letters.at("uRise"), rise[0], rise[1]);
-      gl.uniform2f(letters.at("uWhen"), comes, Math.min(goes, 1e3));
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
+    gl.bindTexture(gl.TEXTURE_2D, name);
+    gl.uniform4f(letters.at("uBox"), line.x, line.y + fall, line.w, line.h);
+    gl.uniform2f(letters.at("uRise"), baseline - size * 0.62 + fall, baseline + size * 0.02 + fall);
+    gl.uniform1f(letters.at("uWhen"), NAME);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     load(dust, time);
     // Fewer grains are larger, so that the picture stays as dense.
     gl.uniform1f(dust.at("uPixel"), scale * Math.sqrt(every));
     gl.uniform1f(dust.at("uCount"), count / every);
-    gl.uniform3f(dust.at("uStarts"), NAME, WORD, FACE);
+    gl.uniform3f(dust.at("uStarts"), NAME, LEAVE, FACE);
+    gl.uniform1f(dust.at("uFall"), fall);
     gl.uniform2f(dust.at("uGlasses"), face.left + WORN.x * face.width, face.top + WORN.y * face.height);
     gl.drawArrays(gl.POINTS, 0, Math.floor(count / every));
   };

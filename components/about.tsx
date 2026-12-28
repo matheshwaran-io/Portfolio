@@ -25,8 +25,8 @@ export function About({ hasResume }: { hasResume: boolean }) {
             </a>
             .
           </p>
-          <a href="#more" className="button bg-snow text-page hover:bg-white">
-            More about me <span aria-hidden>&darr;</span>
+          <a href="/about" className="button bg-snow text-page hover:bg-white">
+            More about me
           </a>
         </div>
 
@@ -68,7 +68,7 @@ export function About({ hasResume }: { hasResume: boolean }) {
           ))}
         </p>
 
-        <div id="more" className="about">
+        <div className="about">
           <div>
             <p>
               I&rsquo;m {person.name}, a full stack developer in the second year of an MCA at SRM Institute of Science and Technology, SRMIST (CGPA 8.71/10). From May to August 2026 I worked in a 14-member intern team as Team Lead and Full Stack Developer Intern on

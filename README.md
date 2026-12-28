@@ -1,6 +1,6 @@
 # Matheshwaran R, portfolio
 
-One static page. Next.js App Router, TypeScript and Tailwind CSS. React Three Fiber draws the glasses on the first screen and nothing else. The intro before it is plain WebGL, so it can start without waiting for a 3D library.
+Four static pages: home, About, Projects and Resources. Next.js App Router, TypeScript and Tailwind CSS. React Three Fiber draws the glasses on the first screen and the city of GitHub contributions on the About page. The intro is plain WebGL, so it can start without waiting for a 3D library.
 
 ```bash
 npm install
@@ -9,9 +9,12 @@ npm run dev
 
 ## Changing things
 
-- **Facts and copy**: `lib/content.ts` holds the projects, skills, dates and links. The About text is in `components/about.tsx`, the line beside the portrait in `components/hero.tsx`.
+- **Facts and copy**: `lib/content.ts` holds the projects, skills, dates and links. The About text is in `components/about.tsx` for the home page and in `app/about/page.tsx` for its own page, the line beside the portrait in `components/hero.tsx`.
 - **Photo card and contact links**, in About and at the foot of the page: the photo is `public/about/card.avif`, 4:5. The links are the list in `components/channels.tsx`.
 - **Menu**: `menu` in `lib/content.ts`, used by the bar and at the foot of every page.
+- **A new project**: add it to its category in `categories`, `lib/content.ts`. A category is shown as soon as it has a project. It needs its two screens in `public/work`, see below.
+- **Tools** on the About page: `lib/tools.ts`.
+- **GitHub year** on the About page: read from the public profile once a day. If GitHub does not answer, the page shows the year saved in `lib/contributions.json`.
 - **Resources page**: `lib/resources.ts` holds the groups, links and descriptions. Each one needs a picture at `public/resources/<slug>.avif`, 800 by 500. The slug is the name in small letters, with a dash for everything that is not a letter or a number.
 - **Résumé**: put the file at `public/resume.pdf` and rebuild. The links appear by themselves in About, Learning and proof, and Contact.
 - **Site address**: `site` in `lib/content.ts`. The canonical URL, `robots.txt`, `sitemap.xml`, link previews and structured data all use it. It has to be the address visitors end up on, with `www`.
@@ -34,7 +37,7 @@ npm test
 ## How the first screen works
 
 1. The portrait and the words come with the page. Nothing waits for 3D.
-2. The intro lies over them for five and a half seconds: dust writes the name, then the title, then the portrait. `lib/particles.ts` draws it, and the four times at its top set the pace. `components/intro.tsx` decides when it plays: on every fresh visit to the top of the page, but not for links to a section, on the way back, with reduced motion or without a graphics card. Any click, key or scroll ends it. The words are the page's own: the first name from `lib/content.ts` and the title from `components/hero.tsx`. To switch it off, let `intro` start as `false` in `components/hero-film.tsx`.
+2. The intro lies over them for five and a half seconds: dust writes the name, the name comes down to its place, and the rest of the dust becomes the portrait. `lib/particles.ts` draws it, and the times at its top set the pace. `components/intro.tsx` decides when it plays: on every fresh visit to the top of the page and with "Home" in the menu, but not for links to a section, on the way back, with reduced motion or without a graphics card. Any click, key or scroll ends it. The name is the page's own, from `lib/content.ts`. To switch it off, let `intro` start as `false` in `components/hero-film.tsx`.
 3. Once the page has gone quiet, `components/film-scene.tsx` is fetched and lays the 3D glasses exactly over the ones in the photo. `lib/glasses.ts` holds their outline, their place in the photo and what happens at each point of the scroll.
 4. If WebGL is missing, drawn in software, too slow or interrupted, pictures tell the same story.
 5. With reduced motion or without JavaScript, the page shows the portrait and then those pictures, one below the other. The 3D code is never fetched.

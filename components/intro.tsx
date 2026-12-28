@@ -6,7 +6,7 @@ import { canRender3d, play } from "@/lib/particles";
 
 const [firstName] = person.name.split(" ");
 
-/** The name and then the title, written in dust over the first screen before it opens. Any click, key or scroll opens it at once. */
+/** The name, written in dust, comes down to its place on the first screen while the rest of the dust becomes the portrait. Any click, key or scroll opens the page at once. */
 export function Intro({ onEnd }: { onEnd: () => void }) {
   const box = useRef<HTMLDivElement>(null);
 

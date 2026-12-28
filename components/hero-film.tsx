@@ -1,24 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { clamp } from "@/lib/glasses";
 import { canRender3d } from "@/lib/particles";
+import { Guard } from "./guard";
 import { Intro } from "./intro";
 
 const FilmScene = dynamic(() => import("./film-scene"), { ssr: false });
-
-/** The film is an extra: if it fails to load or to draw, the page has to carry on without it. */
-class Guard extends Component<{ onFail: () => void; children: ReactNode }> {
-  state = { failed: false };
-  static getDerivedStateFromError = () => ({ failed: true });
-  componentDidCatch() {
-    this.props.onFail();
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
 
 /** The pinned first screen. Shows the portrait at once, and hands over to the 3D scene when that is ready. */
 export function HeroFilm({ children }: { children: ReactNode }) {

@@ -5,7 +5,7 @@ import { Contact } from "@/components/contact";
 import { Hero } from "@/components/hero";
 import { Journey } from "@/components/journey";
 import { Proof } from "@/components/proof";
-import { SiteIndex } from "@/components/site-index";
+import { SiteHead } from "@/components/site-head";
 import { Skills } from "@/components/skills";
 import { Work } from "@/components/work";
 import { additionalSkills, journey, person, site, skillLayers } from "@/lib/content";
@@ -46,7 +46,7 @@ export default function Page() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <SiteIndex />
+      <SiteHead />
       <main>
         <Hero />
         <About hasResume={hasResume} />

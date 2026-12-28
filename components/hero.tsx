@@ -1,6 +1,8 @@
 import { person } from "@/lib/content";
 import { HeroFilm } from "./hero-film";
 
+const [firstName, initial] = person.name.split(" ");
+
 const at = (enter: number, leave = 2) => ({ "--in": enter, "--out": leave }) as React.CSSProperties;
 
 export function Hero() {
@@ -8,7 +10,11 @@ export function Hero() {
     <section id="top" className="hero" aria-label="Introduction">
       <HeroFilm>
         <div className="hero-copy gutter">
-          <h1 className="display hero-name">{person.name}</h1>
+          {/* The canvas of the intro writes the visible part. The initial is for screen readers and search engines. */}
+          <h1 className="display hero-word">
+            {firstName}
+            <span className="sr-only"> {initial}</span>
+          </h1>
           <p className="hero-line">
             {person.role}. <span className="text-steel">I build the screen people use and the system that keeps it right.</span>
           </p>
@@ -20,7 +26,6 @@ export function Hero() {
               Email me
             </a>
           </div>
-          <p className="display hero-word">Portfolio</p>
         </div>
 
         {/* Without WebGL the same story is told by stills. They only load when they are about to be shown. */}

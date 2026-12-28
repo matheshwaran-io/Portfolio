@@ -1,16 +1,9 @@
 import { existsSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { certificate, menu, offers, person, projects, proofUrl, repoUrl, sections, site, skillLayers } from "../lib/content";
+import { categories, certificate, menu, offers, person, projects, proofUrl, repoUrl, sections, site, skillLayers } from "../lib/content";
 import { resources, slug } from "../lib/resources";
+import { tools } from "../lib/tools";
 
-const indexButton = (page: Page) => page.getByRole("button", { name: /^Index/ });
-const openIndex = async (page: Page) => {
-  await page.goto("/");
-  await indexButton(page).click();
-  const index = page.getByRole("dialog", { name: "Index" });
-  await expect(index).toBeVisible();
-  return index;
-};
 /** A link has done its job when the heading is in the upper part of the screen, clear of the floating bar. */
 const hasLanded = (section: Locator) =>
   section.evaluate((el) => {
@@ -21,34 +14,11 @@ const hasLanded = (section: Locator) =>
 const settled = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().some((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")))).toBe(false);
 
-test.describe("index", () => {
-  test("opens, takes focus, and gives it back on Escape", async ({ page }) => {
-    const index = await openIndex(page);
-    await expect(index.getByRole("link")).toHaveCount(sections.length);
-    await expect(index.getByRole("link", { name: /^1\s*About/ })).toBeFocused();
-    await page.keyboard.press("Escape");
-    await expect(index).toBeHidden();
-    await expect(indexButton(page)).toBeFocused();
-  });
-
-  test("arrow keys, Home and End move through the list and wrap round", async ({ page }) => {
-    const index = await openIndex(page);
-    for (const [key, at] of [["ArrowDown", 1], ["End", 7], ["ArrowDown", 0], ["ArrowUp", 7], ["Home", 0]] as const) {
-      await page.keyboard.press(key);
-      await expect(index.getByRole("link").nth(at)).toBeFocused();
-    }
-  });
-
-  for (const [i, section] of sections.entries()) {
-    test(`number ${i + 1} jumps to ${section.title}`, async ({ page }) => {
-      const index = await openIndex(page);
-      await page.keyboard.press(String(i + 1));
-      await expect(index).toBeHidden();
-      await expect(page).toHaveURL(new RegExp(`#${section.id}$`));
-      await expect(page.locator(`#${section.id}`)).toBeFocused();
-      await expect.poll(() => hasLanded(page.locator(`#${section.id}`)), { message: section.id }).toBe(true);
-      await expect(indexButton(page)).toHaveAccessibleName(`Index ${i + 1}, now at ${section.title}`);
-    });
+test("a link to a section puts its heading clear of the bar", async ({ page }) => {
+  for (const { id } of sections) {
+    await page.goto(`/resources`);
+    await page.goto(`/#${id}`);
+    await expect.poll(() => hasLanded(page.locator(`#${id}`)), { message: id }).toBe(true);
   }
 });
 
@@ -245,9 +215,16 @@ test.describe("without JavaScript", () => {
       await expect(page.getByRole("heading", { name: project.name, exact: true })).toBeVisible();
       for (const spot of project.spots) await expect(page.getByText(spot.text)).toBeVisible();
     }
-    await expect(indexButton(page)).toBeHidden();
     await expect(page.getByRole("button", { name: "View résumé" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Open as an email" })).toHaveAttribute("href", new RegExp(`^mailto:${person.email}`));
+  });
+
+  test("the other pages are all there", async ({ page }) => {
+    await page.goto("/about");
+    await expect(page.locator(".city svg")).toBeVisible();
+    await expect(page.locator(".tools li")).toHaveCount(tools.flatMap(({ items }) => items).length);
+    await page.goto("/projects");
+    for (const { name } of projects) await expect(page.getByRole("article", { name })).toBeVisible();
   });
 
   test("the resources are all there", async ({ page }) => {
@@ -304,8 +281,12 @@ test("the résumé PDF is downloadable and viewable in a dialog", async ({ page 
 test("React keeps the page the server sent, instead of building it again", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  // The index only opens once React has taken over.
-  await openIndex(page);
+  for (const path of ["/", "/about", "/projects", "/resources"]) {
+    await page.goto(path);
+    // The résumé only opens in a window once React has taken over.
+    await page.locator(".foot").getByRole("button", { name: "View résumé" }).click();
+    await expect(page.getByRole("dialog", { name: "Résumé preview" })).toBeVisible();
+  }
   expect(errors).toEqual([]);
 });
 
@@ -334,30 +315,64 @@ test("crawlers find the page, its pictures and an icon", async ({ request }) => 
   expect(robots).toContain(`Sitemap: ${site}/sitemap.xml`);
   const sitemap = await read("/sitemap.xml");
   expect(sitemap).toContain(`<loc>${site}/</loc>`);
-  expect(sitemap).toContain(`<loc>${site}/resources</loc>`);
+  for (const page of ["about", "projects", "resources"]) expect(sitemap).toContain(`<loc>${site}/${page}</loc>`);
   const pictures = [...sitemap.matchAll(/<image:loc>(.+?)<\/image:loc>/g)].map(([, src]) => src);
   expect(pictures).toHaveLength(2);
   for (const src of [...pictures.map((src) => src.replace(site, "")), "/favicon.ico"]) await read(src);
 });
 
-test("the menu leads to each part from both pages, and marks where the visitor is", async ({ page }) => {
+test("the menu leads to every page from every page, and marks where the visitor is", async ({ page }) => {
   const bar = page.getByRole("navigation", { name: "Main" });
-  const current = bar.locator("[aria-current]");
-  for (const start of ["/", "/resources"]) {
+  for (const start of menu) {
     for (const { title, href } of menu) {
-      await page.goto(start);
+      await page.goto(start.href);
       await bar.getByRole("link", { name: title }).click();
       await expect(page).toHaveURL(new RegExp(`${href}$`));
-      await expect(current).toHaveText([title]);
-      if (["About", "Projects"].includes(title)) await expect.poll(() => hasLanded(page.locator(href.slice(1)))).toBe(true);
+      await expect(bar.locator("[aria-current]")).toHaveText([title]);
     }
   }
-  // Coming back from the other page, a visitor does not sit through the intro again.
-  await page.goto("/resources");
-  await bar.getByRole("link", { name: "Home" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(person.name);
-  await expect(page.locator(".intro")).toBeHidden();
   await expect(page.locator(".foot").getByRole("navigation").getByRole("link")).toContainText(menu.map(({ title }) => title));
+});
+
+for (const path of ["about", "projects"])
+  test(`the ${path} page has its own title, preview and no dead links`, async ({ page }) => {
+    await page.goto(`/${path}`);
+    await expect(page).toHaveTitle(new RegExp(`^${path} \\| ${person.name}$`, "i"));
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^.{80,160}$/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${site}/${path}`);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`^${site}/opengraph-image`));
+    const hashes = await page.locator('main a[href*="#"]').evaluateAll((all) => all.map((a) => [a.getAttribute("href")!.startsWith("/#"), (a as HTMLAnchorElement).hash] as const));
+    expect(await page.evaluate((all) => all.filter((hash) => !document.querySelector(hash)), hashes.filter(([away]) => !away).map(([, hash]) => hash))).toEqual([]);
+    await page.goto("/");
+    expect(await page.evaluate((all) => all.filter((hash) => !document.querySelector(hash)), hashes.filter(([away]) => away).map(([, hash]) => hash))).toEqual([]);
+  });
+
+test("the list beside the About page leads to each part and marks the one being read", async ({ page }) => {
+  await page.goto("/about");
+  const rail = page.getByRole("navigation", { name: "On this page" });
+  for (const id of ["toolkit", "experience", "github", "education"]) {
+    await rail.getByRole("link", { name: id }).click();
+    await expect.poll(() => hasLanded(page.locator(`#${id}`)), { message: id }).toBe(true);
+    await expect(rail.locator("[aria-current]")).toHaveText(new RegExp(id, "i"));
+    await settled(page);
+  }
+});
+
+test("the projects page shows every category that has a project, and nothing else", async ({ page }) => {
+  await page.goto("/projects");
+  const filled = categories.filter((category) => category.projects.length);
+  await expect(page.locator(".category")).toHaveCount(filled.length);
+  for (const { name, projects: shown } of filled) {
+    const category = page.getByRole("region", { name, exact: true });
+    for (const project of shown) {
+      const article = category.getByRole("article", { name: project.name });
+      const links = await article.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+      expect(links).toEqual([...(project.live ? [project.live] : []), `/#${project.id}`, ...(project.repo ? [repoUrl({ repo: project.repo })] : [])]);
+      const picture = article.getByRole("img");
+      await picture.scrollIntoViewIfNeeded();
+      await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    }
+  }
 });
 
 test.describe("resources", () => {
