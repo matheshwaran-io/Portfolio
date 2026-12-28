@@ -157,6 +157,17 @@ test("the certificate is there to read, without the register number", async ({ p
   expect(await page.content()).not.toMatch(/RA\d{6,}/);
 });
 
+test("contact links stand beside the photo and at the foot of the page, and no link inside the page is dead", async ({ page }) => {
+  await page.goto("/");
+  for (const place of [page.locator("#about"), page.locator(".foot")]) {
+    for (const [name, href] of [[new RegExp(`^(Email|${person.email})$`), `mailto:${person.email}`], ["LinkedIn", person.linkedin], ["GitHub", person.github]] as const) {
+      await expect(place.getByRole("link", { name })).toHaveAttribute("href", href);
+    }
+  }
+  const dead = await page.locator('a[href^="#"]').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).hash).filter((hash) => !document.querySelector(hash)));
+  expect(dead).toEqual([]);
+});
+
 test("the letter becomes an email, and the address can be copied", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
@@ -269,11 +280,14 @@ test("the résumé PDF is downloadable and viewable in a dialog", async ({ page 
   expect(response.ok()).toBe(true);
   expect(response.headers()["content-type"]).toContain("application/pdf");
 
-  const viewButton = page.locator("#proof").getByRole("button", { name: "View résumé" });
+  // From About, because the list around this button has a layout of its own that must not reach the window.
+  const viewButton = page.locator("#about").getByRole("button", { name: "View résumé" });
   await viewButton.click();
   const dialog = page.getByRole("dialog", { name: "Résumé preview" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('iframe[src^="/resume.pdf"]')).toBeVisible();
+  const frame = dialog.locator('iframe[src^="/resume.pdf"]');
+  await expect(frame).toBeVisible();
+  expect((await frame.boundingBox())!.width).toBeGreaterThan(1000);
   await expect(dialog.getByRole("link", { name: "Download PDF" })).toHaveAttribute("download", person.resumeFile);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();

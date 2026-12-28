@@ -614,6 +614,7 @@ li[style*="--off:0"] .index-note {
 
   /* The next section slides over the last frame. */
   .hero + * {
+    position: relative;
     margin-top: -100lvh;
   }
 
@@ -1086,6 +1087,155 @@ li[style*="--off:0"] .index-note {
 
 /* ---------- About ---------- */
 
+/* The short version: a few words, the face, and where to write. On a phone the last two stand side by side,
+   unless the visitor's text is too large for that. */
+.hello {
+  --focus: var(--color-coat);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3rem 1.5rem;
+  align-items: center;
+  /* An edge to see while it slides over the dark last frame of the film. */
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+  padding-block: clamp(6rem, 17svh, 11rem);
+  background: var(--color-page);
+  color: var(--color-snow);
+
+  > :first-child {
+    flex: 1 0 100%;
+  }
+
+  > .card {
+    flex: 2 1 6rem;
+    /* The whole photo fits a phone held sideways. */
+    max-width: max(15rem, 68svh);
+  }
+
+  > :last-child {
+    flex: 1 1 9.75rem;
+  }
+
+  h2,
+  h3 {
+    margin-top: 0.5rem;
+    font-size: clamp(2.1rem, 3vw, 3.4rem);
+  }
+
+  /* Sharp as soon as a link to this section has brought a phone here. */
+  .focus-in {
+    animation-range-end: cover 22%;
+  }
+
+  h2 + p {
+    max-width: 34rem;
+    margin-top: 1.25rem;
+    color: var(--color-silver);
+    font-size: clamp(1.15rem, 1.35vw, 1.4rem);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .link {
+    color: var(--color-snow);
+  }
+
+  .button {
+    margin-top: 1.75rem;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.7rem;
+    justify-items: start;
+    margin-top: 1.4rem;
+  }
+
+  @media (min-width: 900px) {
+    display: grid;
+    grid-template-columns: 1fr clamp(15rem, 26vw, 30rem) 1fr;
+    column-gap: clamp(2.5rem, 5vw, 6rem);
+  }
+}
+
+.card {
+  container-type: inline-size;
+  position: relative;
+  overflow: clip;
+  border-radius: 4px;
+
+  img {
+    width: 100%;
+    height: auto;
+    transform-origin: 50% 100%;
+    transition: scale 0.9s var(--ease-focus);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:hover img {
+      scale: 1.05;
+    }
+  }
+
+  figcaption {
+    position: absolute;
+    inset: auto 0.75rem 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    border-radius: 3px;
+    padding: 0.6rem 0.9rem;
+    background: var(--color-raised);
+    font-weight: 560;
+  }
+
+  span {
+    color: var(--color-steel);
+    font-weight: 400;
+  }
+
+  @container (max-width: 18.5rem) {
+    figcaption {
+      inset: auto 4cqw 4cqw;
+      justify-content: center;
+      padding: 0.4rem 0;
+      font-size: min(1.0625rem, 9cqw);
+    }
+
+    span {
+      display: none;
+    }
+  }
+}
+
+/* The round part of a contact link. It lights up when the link is pointed at. */
+.disc {
+  display: grid;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-raised);
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+
+  a:hover > &,
+  &:is(a):hover {
+    background: var(--color-snow);
+    color: var(--color-page);
+  }
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 2rem;
+  padding: 0.35rem 1.4rem 0.35rem 0.35rem;
+  overflow-wrap: anywhere;
+}
+
 .statement {
   max-width: 23ch;
   font-size: clamp(2.15rem, 5.2vw, 5.8rem);
@@ -1111,15 +1261,8 @@ li[style*="--off:0"] .index-note {
 .about {
   display: grid;
   gap: 2.5rem 6vw;
-  align-items: end;
   margin-top: clamp(4rem, 14svh, 9rem);
-
-  img {
-    width: 100%;
-    max-width: 30rem;
-    height: auto;
-    border-radius: 4px;
-  }
+  scroll-margin-top: clamp(5rem, 14svh, 9rem);
 
   > div {
     max-width: 38rem;
@@ -1132,16 +1275,14 @@ li[style*="--off:0"] .index-note {
   }
 
   @media (min-width: 800px) {
-    grid-template-columns: 5fr 7fr;
+    grid-template-columns: 1fr 1fr;
   }
 }
 
 .facts {
-  margin-top: 2.5rem;
   border-top: 1px solid rgb(12 14 17 / 0.18);
-  font-size: 1.0625rem;
 
-  div {
+  > div {
     display: grid;
     grid-template-columns: 6.6rem 1fr;
     gap: 1rem;
@@ -1938,24 +2079,66 @@ li[style*="--off:0"] .index-note {
 }
 
 .foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem 3rem;
-  margin-top: clamp(4rem, 14svh, 9rem);
-  border-top: 1px solid rgb(255 255 255 / 0.16);
-  padding-block: 1.25rem 1.75rem;
-  color: var(--color-silver);
+  margin-block: clamp(4rem, 14svh, 9rem) var(--gutter);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 4px;
+  padding: clamp(1.25rem, 3vw, 2.75rem);
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
 
   > :last-child {
+    margin-top: clamp(1.25rem, 3vw, 2.5rem);
+    border-top: 1px solid rgb(255 255 255 / 0.16);
+    padding-top: clamp(0.75rem, 1.5vw, 1.25rem);
+    color: var(--color-silver);
+  }
+
+  img {
+    width: 4.75rem;
+    height: 4.75rem;
+    border-radius: 4px;
+    object-fit: cover;
+    object-position: 50% 45%;
+  }
+
+  img + p {
+    flex: 1;
+    max-width: 27ch;
+    margin-right: auto;
+    font-size: clamp(1.2rem, 1.9vw, 1.75rem);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .disc {
+    border: 1px solid rgb(255 255 255 / 0.16);
+  }
+
+  /* Not in the résumé window, which also sits in here. */
+  nav > .link:not(:hover),
+  .resume-actions .link:not(:hover) {
+    text-decoration-color: transparent;
+  }
+
+  ul,
+  nav {
     display: flex;
     flex-wrap: wrap;
     gap: 0 1.75rem;
   }
 
-  a,
-  button {
+  ul {
+    gap: 0.5rem;
+  }
+
+  nav > a {
     display: inline-flex;
     min-height: 2.75rem;
     align-items: center;

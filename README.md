@@ -10,6 +10,7 @@ npm run dev
 ## Changing things
 
 - **Facts and copy**: `lib/content.ts` holds the projects, skills, dates and links. The About text is in `components/about.tsx`, the line beside the portrait in `components/hero.tsx`.
+- **Photo card and contact links**, in About and at the foot of the page: the photo is `public/about/card.avif`, 4:5. The links are the list in `components/channels.tsx`.
 - **Résumé**: put the file at `public/resume.pdf` and rebuild. The links appear by themselves in About, Learning and proof, and Contact.
 - **Site address**: `site` in `lib/content.ts`. The canonical URL, `robots.txt`, `sitemap.xml`, link previews and structured data all use it. It has to be the address visitors end up on, with `www`.
 - **Search engines**: the title, description and structured data are in `app/layout.tsx`. They say who the page is about, because several other people share the name.
