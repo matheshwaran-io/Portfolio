@@ -66,7 +66,7 @@ export function SiteIndex({ page = "/" }: { page?: string }) {
       </a>
 
       <header className="site-head" data-solid={here > 0 || !home || undefined}>
-        <a href="/#top" className="site-name">
+        <a href={menu[0].href} className="site-name">
           {person.name}
         </a>
         <nav aria-label="Main">
@@ -88,7 +88,7 @@ export function SiteIndex({ page = "/" }: { page?: string }) {
           className="head-link needs-script cursor-pointer"
         >
           Index
-          {here > 0 && <span className="tabular-nums opacity-60 max-[899px]:hidden">{here}</span>}
+          {here > 0 && <span className="tabular-nums opacity-60 max-[899px]:hidden"> {here}</span>}
         </button>
       </header>
 

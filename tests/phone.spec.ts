@@ -10,15 +10,17 @@ test("nothing pushes the page sideways", async ({ page, viewport }) => {
     await page.locator(`#${id}`).evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
     expect(await width(), id).toBe(viewport!.width);
   }
+  await page.goto("/resources");
+  expect(await width(), "resources").toBe(viewport!.width);
 });
 
 test("the index works by touch", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /^Index/ }).tap();
   const index = page.getByRole("dialog", { name: "Index" });
-  await index.getByRole("link", { name: "Selected work" }).tap();
+  await index.getByRole("link", { name: "Projects" }).tap();
   await expect(index).toBeHidden();
-  await expect(page.locator("#work")).toBeInViewport();
+  await expect(page.locator("#projects")).toBeInViewport();
   await page.getByRole("button", { name: /^Index/ }).tap();
   await index.getByRole("button", { name: /^Close/ }).tap();
   await expect(index).toBeHidden();
@@ -62,8 +64,8 @@ test("a finger pulls the screen along under the lens, and still scrolls the page
   })).toBe(true);
 });
 
-test("everything meant to be tapped is big enough", async ({ page }) => {
-  await page.goto("/");
+for (const path of ["/", "/resources"]) test(`everything meant to be tapped is big enough on ${path}`, async ({ page }) => {
+  await page.goto(path);
   const small = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("main a, main button, main summary, main input, main select, header a, header button")]
       .filter((el) => el.checkVisibility({ visibilityProperty: true }))

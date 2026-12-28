@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { certificate, offers, person, projects, proofUrl, repoUrl, sections, site, skillLayers } from "../lib/content";
+import { certificate, menu, offers, person, projects, proofUrl, repoUrl, sections, site, skillLayers } from "../lib/content";
+import { resources, slug } from "../lib/resources";
 
 const indexButton = (page: Page) => page.getByRole("button", { name: /^Index/ });
 const openIndex = async (page: Page) => {
@@ -51,19 +52,19 @@ test.describe("index", () => {
   }
 });
 
-test("the main link goes to the work, every time it is followed", async ({ page }) => {
+test("the main link goes to the projects, every time it is followed", async ({ page }) => {
   await page.goto("/");
   for (let visit = 0; visit < 2; visit++) {
     await page.getByRole("link", { name: "View projects" }).click();
-    await expect(page).toHaveURL(/#work$/);
-    await expect.poll(() => hasLanded(page.locator("#work"))).toBe(true);
+    await expect(page).toHaveURL(/#projects$/);
+    await expect.poll(() => hasLanded(page.locator("#projects"))).toBe(true);
     await settled(page);
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await expect(page.locator("[data-stage]")).toHaveAttribute("data-beat", "rest");
   }
 });
 
-test.describe("selected work", () => {
+test.describe("projects", () => {
   /** Middle of the lens, in shares of the picture under it. */
   const lensAt = (article: Locator) =>
     article.evaluate((el) => {
@@ -160,11 +161,11 @@ test("the certificate is there to read, without the register number", async ({ p
 test("contact links stand beside the photo and at the foot of the page, and no link inside the page is dead", async ({ page }) => {
   await page.goto("/");
   for (const place of [page.locator("#about"), page.locator(".foot")]) {
-    for (const [name, href] of [[new RegExp(`^(Email|${person.email})$`), `mailto:${person.email}`], ["LinkedIn", person.linkedin], ["GitHub", person.github]] as const) {
+    for (const [name, href] of [[new RegExp(`^(Email|${person.email})$`), `mailto:${person.email}`], ["LinkedIn", person.linkedin], ["GitHub", person.github], ["Instagram", person.instagram], ["Threads", person.threads]] as const) {
       await expect(place.getByRole("link", { name })).toHaveAttribute("href", href);
     }
   }
-  const dead = await page.locator('a[href^="#"]').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).hash).filter((hash) => !document.querySelector(hash)));
+  const dead = await page.locator('a[href^="#"], a[href^="/#"]').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).hash).filter((hash) => !document.querySelector(hash)));
   expect(dead).toEqual([]);
 });
 
@@ -248,6 +249,12 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("button", { name: "View résumé" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Open as an email" })).toHaveAttribute("href", new RegExp(`^mailto:${person.email}`));
   });
+
+  test("the resources are all there", async ({ page }) => {
+    await page.goto("/resources");
+    await expect(page.locator(".shelves li:visible")).toHaveCount(resources.flatMap(({ items }) => items).length);
+    await expect(page.getByRole("searchbox")).toBeHidden();
+  });
 });
 
 test.describe("with reduced motion", () => {
@@ -269,7 +276,7 @@ test("only confirmed links and claims are on the page", async ({ page }) => {
   const links = await page.getByRole("link", { includeHidden: true }).evaluateAll((all) => all.map((a) => a.getAttribute("href")!));
   const pinned = projects.map((p) => `${repoUrl(p)}/blob/${p.commit}/`);
   const external = new Set(links.filter((href) => href.startsWith("http") && !pinned.some((start) => href.startsWith(start))));
-  expect([...external].sort()).toEqual([person.github, person.linkedin, ...projects.map(repoUrl), ...projects.flatMap((p) => p.live ?? [])].sort());
+  expect([...external].sort()).toEqual([person.github, person.linkedin, person.instagram, person.threads, ...projects.map(repoUrl), ...projects.flatMap((p) => p.live ?? [])].sort());
   expect(links.includes("/resume.pdf")).toBe(existsSync("public/resume.pdf"));
   expect(await page.content()).not.toMatch(/curiousbees\.srmist|testimonial/i);
 });
@@ -311,7 +318,7 @@ test("search engines and link previews get what they need", async ({ page }) => 
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`^${site}/opengraph-image`));
   const { "@graph": graph } = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
   expect(graph[0]).toMatchObject({ "@type": "WebSite", name: person.name, url: `${site}/` });
-  expect(graph[1]).toMatchObject({ "@type": "ProfilePage", mainEntity: { "@type": "Person", name: person.name, sameAs: [person.github, person.linkedin] } });
+  expect(graph[1]).toMatchObject({ "@type": "ProfilePage", mainEntity: { "@type": "Person", name: person.name, sameAs: [person.github, person.linkedin, person.instagram, person.threads] } });
   expect(graph[1].mainEntity.knowsAbout).toContain("Next.js");
 });
 
@@ -327,9 +334,64 @@ test("crawlers find the page, its pictures and an icon", async ({ request }) => 
   expect(robots).toContain(`Sitemap: ${site}/sitemap.xml`);
   const sitemap = await read("/sitemap.xml");
   expect(sitemap).toContain(`<loc>${site}/</loc>`);
+  expect(sitemap).toContain(`<loc>${site}/resources</loc>`);
   const pictures = [...sitemap.matchAll(/<image:loc>(.+?)<\/image:loc>/g)].map(([, src]) => src);
   expect(pictures).toHaveLength(2);
   for (const src of [...pictures.map((src) => src.replace(site, "")), "/favicon.ico"]) await read(src);
+});
+
+test("the menu leads to each part from both pages, and marks where the visitor is", async ({ page }) => {
+  const bar = page.getByRole("navigation", { name: "Main" });
+  const current = bar.locator("[aria-current]");
+  for (const start of ["/", "/resources"]) {
+    for (const { title, href } of menu) {
+      await page.goto(start);
+      await bar.getByRole("link", { name: title }).click();
+      await expect(page).toHaveURL(new RegExp(`${href}$`));
+      await expect(current).toHaveText([title]);
+      if (["About", "Projects"].includes(title)) await expect.poll(() => hasLanded(page.locator(href.slice(1)))).toBe(true);
+    }
+  }
+  // Coming back from the other page, a visitor does not sit through the intro again.
+  await page.goto("/resources");
+  await bar.getByRole("link", { name: "Home" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(person.name);
+  await expect(page.locator(".intro")).toBeHidden();
+  await expect(page.locator(".foot").getByRole("navigation").getByRole("link")).toContainText(menu.map(({ title }) => title));
+});
+
+test.describe("resources", () => {
+  const all = resources.flatMap(({ items }) => items);
+
+  test("each one is listed once, with its link and a picture", async ({ page }) => {
+    expect(new Set(all.map(({ href }) => href)).size).toBe(all.length);
+    expect(all.filter(({ name }) => !existsSync(`public/resources/${slug(name)}.avif`))).toEqual([]);
+    await page.goto("/resources");
+    await expect(page).toHaveTitle(`Resources | ${person.name}`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${site}/resources`);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`^${site}/opengraph-image`));
+    expect(await page.locator(".shelves a").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(all.map(({ href }) => href));
+  });
+
+  test("a group opens in full, and a search looks through all of them", async ({ page }) => {
+    await page.goto("/resources");
+    const cards = page.locator(".shelves li:visible");
+    const { group, items } = resources[1];
+    await expect(cards).toHaveCount(3 * resources.length);
+    await page.getByRole("button", { name: `See all ${items.length} in ${group}` }).click();
+    await expect(cards).toHaveCount(items.length);
+    await expect(page.getByRole("button", { name: group, exact: true })).toHaveAttribute("aria-pressed", "true");
+    // Searching leaves the group.
+    await page.getByRole("searchbox").fill("fontshare FREE");
+    await expect(cards).toHaveCount(1);
+    await expect(page.getByRole("status")).toHaveText("1 found");
+    await page.getByRole("searchbox").fill("can't unsee");
+    await expect(cards).toHaveCount(1);
+    await page.getByRole("searchbox").fill("no such thing");
+    await expect(page.getByRole("status")).toHaveText("Nothing found for “no such thing”");
+    await page.getByRole("button", { name: "All", exact: true }).click();
+    await expect(cards).toHaveCount(3 * resources.length);
+  });
 });
 
 test("a wrong address leads back to the home page", async ({ page }) => {

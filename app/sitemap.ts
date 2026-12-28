@@ -2,5 +2,5 @@ import type { MetadataRoute } from "next";
 import { site } from "@/lib/content";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: `${site}/`, images: [`${site}/hero/portrait-1760.avif`, `${site}/about/card.avif`] }];
+  return [{ url: `${site}/`, images: [`${site}/hero/portrait-1760.avif`, `${site}/about/card.avif`] }, { url: `${site}/resources` }];
 }

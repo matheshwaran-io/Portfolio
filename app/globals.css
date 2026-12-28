@@ -131,7 +131,7 @@
 
   &[data-solid],
   html:has([data-stage]:not([data-beat="rest"])) & {
-    padding-inline: 1.15rem;
+    padding-inline: min(1.15rem, 4.5vw);
     background: var(--color-raised);
     box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
   }
@@ -188,18 +188,19 @@
   }
 }
 
-/* Small screens keep the menu. The name and the email button are never far on the page itself. */
-@media (max-width: 899px) {
+/* Small screens and large text keep the menu. The name and the email button are never far on the page itself. */
+@media (max-width: 56.2rem) {
   .site-name,
   .site-mail {
     display: none;
   }
 }
 
-@media (max-width: 559px) {
+@media (max-width: 35rem) {
   .site-head {
-    left: var(--gutter);
-    gap: 0.5rem;
+    /* In line with the page, but no narrower when the text is larger. */
+    inset-inline: min(var(--gutter), max(20px, 4.6vw));
+    gap: min(0.5rem, 2vw);
     font-size: min(1.0625rem, 4vw);
 
     nav {
@@ -342,7 +343,7 @@ li[style*="--off:0"] .index-note {
 @media (scripting: none) {
   .needs-script,
   .letter > p {
-    display: none;
+    display: none !important;
   }
 
   .site-head {
@@ -785,7 +786,7 @@ li[style*="--off:0"] .index-note {
 
   h1,
   h2 {
-    font-size: clamp(2.9rem, 7.6vw, 8.4rem);
+    font-size: clamp(min(2.9rem, 15vw), 7.6vw, 8.4rem);
   }
 
   @media (min-width: 900px) {
@@ -1140,13 +1141,13 @@ li[style*="--off:0"] .index-note {
   }
 
   > .card {
-    flex: 2 1 6rem;
+    flex: 2 1 5.25rem;
     /* The whole photo fits a phone held sideways. */
     max-width: max(15rem, 68svh);
   }
 
   > :last-child {
-    flex: 1 1 9.75rem;
+    flex: 1 1 10.5rem;
   }
 
   h2,
@@ -1184,7 +1185,7 @@ li[style*="--off:0"] .index-note {
     margin-top: 1.4rem;
   }
 
-  @media (min-width: 900px) {
+  @media (min-width: 56.25rem) {
     display: grid;
     grid-template-columns: 1fr clamp(15rem, 26vw, 30rem) 1fr;
     column-gap: clamp(2.5rem, 5vw, 6rem);
@@ -2114,6 +2115,11 @@ li[style*="--off:0"] .index-note {
 
 /* ---------- Resources ---------- */
 
+/* The foot brings its own space. */
+#resources {
+  padding-bottom: 0;
+}
+
 .finder {
   display: grid;
   gap: 1rem;
@@ -2139,6 +2145,7 @@ li[style*="--off:0"] .index-note {
   }
 
   button {
+    min-width: 1.75rem;
     color: var(--color-steel);
 
     &:is(:hover, [aria-pressed="true"]) {
@@ -2168,9 +2175,10 @@ li[style*="--off:0"] .index-note {
 
     > div {
       display: flex;
+      flex-wrap: wrap;
       align-items: baseline;
       justify-content: space-between;
-      gap: 1.5rem;
+      column-gap: 1.5rem;
     }
   }
 
@@ -2186,7 +2194,7 @@ li[style*="--off:0"] .index-note {
 
   a {
     display: grid;
-    grid-template-columns: 7.5rem 1fr;
+    grid-template-columns: min(7.5rem, 32vw) minmax(0, 1fr);
     gap: 1rem;
     align-items: center;
     color: var(--color-steel);

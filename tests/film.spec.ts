@@ -35,11 +35,11 @@ test("the intro ends on the title by itself, and stays away from links to a sect
   await expect(intro).toHaveCount(0, { timeout: 10_000 });
   await expect(page.getByText("Portfolio", { exact: true })).toBeInViewport();
   await expect(page.getByRole("link", { name: "View projects" })).toBeVisible();
-  await page.goto("/#work");
+  await page.goto("/#projects");
   await page.reload();
   // Less time than the intro would take.
   await expect(intro).toHaveCount(0, { timeout: 2000 });
-  await expect(page.locator("#work")).toBeInViewport();
+  await expect(page.locator("#projects")).toBeInViewport();
 });
 
 test("a rest before the first scroll is not taken for a slow device", async ({ page }) => {

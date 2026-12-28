@@ -64,7 +64,7 @@ export const resources = [
     items: [
       { name: "Fountn", href: "https://fountn.design/design-resources/", text: "A large, tagged library of design resources" },
       { name: "Fontshare", href: "https://www.fontshare.com/", text: "Free professional typefaces by Indian Type Foundry" },
-      { name: "Can't Unsee", href: "https://cantunsee.space/", text: "Two designs, one correct: a test of your eye" },
+      { name: "Can’t Unsee", href: "https://cantunsee.space/", text: "Two designs, one correct: a test of your eye" },
       { name: "TalktoFit 3D Exercises", href: "https://github.com/cihataykas/talktofit-3d-exercises", text: "Open-source workout animations for web and mobile apps" },
       { name: "Design Engineer Tools", href: "https://designengineer.tools/", text: "One page of tools for people who design in code" },
       { name: "UNCUT.wtf", href: "https://uncut.wtf/", text: "A catalogue of free contemporary typefaces" },
@@ -79,11 +79,11 @@ export const resources = [
   {
     group: "AI skills",
     items: [
-      { name: "Apple Design Skill", href: "https://github.com/emilkowalski/skills/blob/main/skills/apple-design/SKILL.md", text: "Teaches an agent Apple's approach to motion and depth" },
+      { name: "Apple Design Skill", href: "https://github.com/emilkowalski/skills/blob/main/skills/apple-design/SKILL.md", text: "Teaches an agent Apple’s approach to motion and depth" },
       { name: "Better Icons", href: "https://github.com/better-auth/better-icons", text: "Lets a coding agent find the right icon and insert it" },
       { name: "Agent Reach", href: "https://github.com/Panniantong/agent-reach", text: "Gives an agent read access to social sites, video and GitHub" },
       { name: "UI/UX Pro Max", href: "https://uupm.cc/", text: "Styles, palettes and type pairings an agent can look up" },
-      { name: "Google Skills", href: "https://github.com/google/skills", text: "Google's official skills for its own products" },
+      { name: "Google Skills", href: "https://github.com/google/skills", text: "Google’s official skills for its own products" },
       { name: "App Store Compliance Playbook", href: "https://github.com/mjmirza/app-store-compliance", text: "Known reasons apps get rejected, checked before you submit" },
       { name: "UI Skills", href: "https://www.ui-skills.com/", text: "Skills for accessibility, motion and interface quality" },
       { name: "ThinkUI", href: "https://thinkui.xyz/", text: "Real product screens for an agent to learn from, free to try" },
@@ -123,7 +123,7 @@ export const resources = [
     items: [
       { name: "TrustMRR", href: "https://trustmrr.com/", text: "Startups for sale, with revenue checked at the source" },
       { name: "OpenSEO", href: "https://github.com/every-app/open-seo", text: "Open-source keyword research and site audits" },
-      { name: "Indiranagar in 3D", href: "https://map.blrstartup.club/", text: "Bengaluru's startup streets as a map you can fly over" },
+      { name: "Indiranagar in 3D", href: "https://map.blrstartup.club/", text: "Bengaluru’s startup streets as a map you can fly over" },
       { name: "Starter Story", href: "https://www.starterstory.com/", text: "How real, profitable businesses got started" },
       { name: "IdeaBrowser", href: "https://www.ideabrowser.com/", text: "Startup ideas with the market research attached" },
       { name: "Claude SEO", href: "https://github.com/AgriciDaniel/claude-seo", text: "A Claude Code skill that audits a site for search" },

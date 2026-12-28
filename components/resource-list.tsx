@@ -11,7 +11,7 @@ export function ResourceList() {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState("");
 
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = query.toLowerCase().replaceAll("'", "’").split(/\s+/).filter(Boolean);
   const shown = resources
     .filter(({ group }) => !picked || group === picked)
     .map(({ group, items }) => ({ group, items: items.filter(({ name, text }) => words.every((word) => `${name} ${text} ${group}`.toLowerCase().includes(word))) }))

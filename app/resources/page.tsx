@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/resources" },
-  openGraph: { type: "website", url: "/resources", siteName: person.name, title, description, locale: "en_IN" },
+  // Said again, because a page that has its own preview does not take over the picture from app/.
+  openGraph: { type: "website", url: "/resources", siteName: person.name, title, description, locale: "en_IN", images: "/opengraph-image.png" },
   twitter: { card: "summary_large_image", title, description },
 };
 
