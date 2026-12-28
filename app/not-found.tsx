@@ -9,7 +9,7 @@ export default function NotFound() {
       <h1 className="display text-[clamp(2.9rem,7.6vw,8.4rem)]">Page not found</h1>
       <p className="section-lead">There is nothing at this address. The home page leads to my projects and contact details.</p>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- next/link would be sent along with the home page too */}
-      <a href="/" className="button bg-snow text-page hover:bg-white">
+      <a href="/" className="button bg-snow text-page hover:bg-silver">
         Go to the home page
       </a>
     </main>

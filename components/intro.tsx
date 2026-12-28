@@ -13,7 +13,7 @@ export function Intro({ onEnd }: { onEnd: () => void }) {
   useEffect(() => {
     const el = box.current!;
     const title = document.querySelector<HTMLElement>(".hero-word")!;
-    const photo = document.querySelector<HTMLImageElement>(".hero-photo")!;
+    const photo = [...document.querySelectorAll<HTMLImageElement>(".hero-photo img")].find((img) => img.offsetParent)!;
     const look = getComputedStyle(el);
     const [visit] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
     // Not wanted, too late, or on the way back to a place further down.

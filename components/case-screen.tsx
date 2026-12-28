@@ -11,7 +11,7 @@ export function CaseScreen({ name, src, alt, stops, children }: { name: string; 
   const [at, setAt] = useState(0);
 
   return (
-    <>
+    <div className="case-screen">
       <LensPlate
         ref={lens}
         stops={stops}
@@ -23,7 +23,7 @@ export function CaseScreen({ name, src, alt, stops, children }: { name: string; 
           <img
             src={`${src}-2160.avif`}
             srcSet={`${src}-1200.avif 1200w, ${src}-2160.avif 2160w`}
-            sizes="max(91vw, 1080px)"
+            sizes="(min-width: 68rem) 56vw, max(91vw, 740px)"
             alt={alt}
             width={2160}
             height={1350}
@@ -47,13 +47,15 @@ export function CaseScreen({ name, src, alt, stops, children }: { name: string; 
             >
               {stop.title}
             </button>
-            <p>{stop.text}</p>
-            <a href={stop.href} className="file" aria-label={`Read ${stop.file} on GitHub`}>
-              {stop.file.split("/").at(-1)}
-            </a>
+            <div>
+              <p>{stop.text}</p>
+              <a href={stop.href} className="file" aria-label={`Read ${stop.file} on GitHub`}>
+                {stop.file.split("/").at(-1)}
+              </a>
+            </div>
           </li>
         ))}
       </ol>
-    </>
+    </div>
   );
 }

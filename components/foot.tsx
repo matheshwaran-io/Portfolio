@@ -26,7 +26,7 @@ export function Foot() {
               {title}
             </a>
           ))}
-          <ResumeLink className="link">Résumé</ResumeLink>
+          <ResumeLink className="link">RESUME</ResumeLink>
         </nav>
         <p>
           © {person.name}, {person.location}

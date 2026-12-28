@@ -1,13 +1,13 @@
 "use client";
-/* eslint-disable react-hooks/immutability -- three.js objects are changed in place on every frame, outside of rendering */
 
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { Year } from "@/lib/contributions";
 import { clamp } from "@/lib/glasses";
+import { softSpot, stand, turn as turnTo, useRoom, useTurning, written } from "@/lib/scene";
+import { useTheme } from "@/lib/theme";
 
 type CityProps = Year & {
   /** The towers rise once the city can be seen. */
@@ -22,9 +22,11 @@ type CityProps = Year & {
 const SIDES = 4;
 const FLOOR = 0.6;
 const WIDE = 0.78;
-const TILE = new THREE.Color("#23272e");
-const COAT = new THREE.Color("#a19eff");
-const LIGHT = new THREE.Color("#f3f4f6");
+/** A city at night, and by day a model of one. Only windows at night glow. */
+const LOOK = {
+  dark: { tile: new THREE.Color("#23272e"), picked: new THREE.Color("#a19eff"), window: new THREE.Color("#f3f4f6"), slab: "#191b20", stone: "#5d6470", metal: 0.55, months: "#9aa1ab", room: 0.45, glow: 0.3 },
+  light: { tile: new THREE.Color("#d3d8e0"), picked: new THREE.Color("#ff8a3d"), window: new THREE.Color("#4440d8"), slab: "#ffffff", stone: "#e4e7ec", metal: 0, months: "#59616c", room: 0.75, glow: 0 },
+};
 const months = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" });
 
 /** Where everything stands: a tile for each day, a floor for every four contributions, a window for each one. */
@@ -59,48 +61,20 @@ function plan({ from, counts }: Year, weeks: number) {
   return { days, floors, windows, names };
 }
 
-/** A soft spot of light, for the glow of the windows and what of it falls on the ground. */
-function softSpot() {
-  const sheet = document.createElement("canvas");
-  sheet.width = sheet.height = 128;
-  const pen = sheet.getContext("2d")!;
-  const light = pen.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (let i = 0; i <= 8; i++) light.addColorStop(i / 8, `rgb(255 255 255 / ${(1 - i / 8) ** 2.6})`);
-  pen.fillStyle = light;
-  pen.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(sheet);
-}
-
-function Months({ names }: { names: { text: string; x: number }[] }) {
-  const made = useMemo(
-    () =>
-      names.map(({ text, x }) => {
-        const sheet = document.createElement("canvas");
-        sheet.width = 256;
-        sheet.height = 96;
-        const pen = sheet.getContext("2d")!;
-        pen.font = `500 64px ${getComputedStyle(document.body).fontFamily}`;
-        pen.fillStyle = "#9aa1ab";
-        pen.textBaseline = "middle";
-        pen.fillText(text, 0, 50);
-        const map = new THREE.CanvasTexture(sheet);
-        map.colorSpace = THREE.SRGBColorSpace;
-        map.anisotropy = 8;
-        return { x, map };
-      }),
-    [names],
-  );
+function Months({ names, color }: { names: { text: string; x: number }[]; color: string }) {
+  const made = useMemo(() => names.map(({ text, x }) => ({ x, map: written(text, [256, 96], 64) })), [names]);
   useEffect(() => () => made.forEach(({ map }) => map.dispose()), [made]);
   return made.map(({ x, map }) => (
     <mesh key={x} position={[x + 1.6, 0.03, 4.9]} rotation-x={-Math.PI / 2}>
       <planeGeometry args={[4, 1.5]} />
-      <meshBasicMaterial map={map} transparent depthWrite={false} />
+      <meshBasicMaterial map={map} color={color} transparent depthWrite={false} />
     </mesh>
   ));
 }
 
 function Scene({ from, counts, grow, onDay, onReady, onFail }: CityProps) {
-  const { gl, scene, camera, size, invalidate } = useThree();
+  const { camera, size, invalidate } = useThree();
+  const look = LOOK[useTheme()];
   const still = useMemo(() => matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   // Half a year is as much as a phone can show in a size that can be read.
   const weeks = size.width < 560 ? 27 : 53;
@@ -117,57 +91,18 @@ function Scene({ from, counts, grow, onDay, onReady, onFail }: CityProps) {
   const slab = useMemo(() => new RoundedBoxGeometry(weeks + 1, 0.7, 8, 4, 0.16), [weeks]);
   const view = useRef({ yaw: still ? 0.55 : 1, tilt: 0.5, toYaw: 0.55, toTilt: 0.5, age: still ? 99 : 0 });
 
-  useEffect(() => {
-    const maker = new THREE.PMREMGenerator(gl);
-    const room = maker.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = room.texture;
-    scene.environmentIntensity = 0.45;
-    maker.dispose();
-    invalidate();
-    onReady();
-    const lost = () => onFail();
-    gl.domElement.addEventListener("webglcontextlost", lost);
-    return () => {
-      gl.domElement.removeEventListener("webglcontextlost", lost);
-      room.dispose();
-    };
-  }, [gl, scene, invalidate, onReady, onFail]);
-
-  useEffect(() => {
-    const box = gl.domElement;
-    let from: { x: number; y: number } | null = null;
-    const down = (e: PointerEvent) => {
-      from = { x: e.clientX, y: e.clientY };
-    };
-    const move = (e: PointerEvent) => {
-      if (!from || (e.pointerType === "mouse" && !e.buttons)) return;
-      const to = view.current;
-      to.toYaw = clamp(to.toYaw + (e.clientX - from.x) * 0.006, -1.45, 1.45);
-      // A finger that moves up or down scrolls the page.
-      if (e.pointerType === "mouse") to.toTilt = clamp(to.toTilt + (e.clientY - from.y) * 0.004, 0.22, 1.2);
-      from = { x: e.clientX, y: e.clientY };
-      invalidate();
-    };
-    const up = () => {
-      from = null;
-    };
-    box.addEventListener("pointerdown", down);
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", up);
-    addEventListener("pointercancel", up);
-    return () => {
-      box.removeEventListener("pointerdown", down);
-      removeEventListener("pointermove", move);
-      removeEventListener("pointerup", up);
-      removeEventListener("pointercancel", up);
-    };
-  }, [gl, invalidate]);
+  useRoom(look.room, onReady, onFail);
+  useTurning(view, [-1.45, 1.45], [0.22, 1.2]);
+  const corners = useMemo(
+    () => [-weeks / 2 - 0.7, weeks / 2 + 0.7].flatMap((x) => [-4.2, 5.8].flatMap((z) => [-0.7, tallest].map((y) => new THREE.Vector3(x, y, z)))),
+    [weeks, tallest],
+  );
 
   const shade = new THREE.Color();
   const paint = (picked: number | null) => {
-    days.forEach(({ day }, i) => tiles.current!.setColorAt(i, day === picked ? COAT : TILE));
+    days.forEach(({ day }, i) => tiles.current!.setColorAt(i, day === picked ? look.picked : look.tile));
     // No two windows are equally bright.
-    windows.forEach(({ day }, i) => glass.current!.setColorAt(i, day === picked ? COAT : shade.copy(LIGHT).multiplyScalar(0.62 + 0.38 * ((i * 0.618) % 1))));
+    windows.forEach(({ day }, i) => glass.current!.setColorAt(i, day === picked ? look.picked : shade.copy(look.window).multiplyScalar(0.62 + 0.38 * ((i * 0.618) % 1))));
     tiles.current!.instanceColor!.needsUpdate = true;
     if (glass.current!.instanceColor) glass.current!.instanceColor.needsUpdate = true;
     invalidate();
@@ -178,7 +113,7 @@ function Scene({ from, counts, grow, onDay, onReady, onFail }: CityProps) {
     tiles.current!.instanceMatrix.needsUpdate = true;
     paint(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `paint` only reads what is listed
-  }, [days, windows]);
+  }, [days, windows, look]);
 
   const point = (list: { day: number }[]) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -197,11 +132,8 @@ function Scene({ from, counts, grow, onDay, onReady, onFail }: CityProps) {
   useFrame((_, step) => {
     const now = view.current;
     const pace = still ? 1 : 1 - Math.exp(-Math.min(step, 0.05) * 5);
-    if (grow) {
-      now.age += Math.min(step, 0.05);
-      now.yaw += (now.toYaw - now.yaw) * pace;
-      now.tilt += (now.toTilt - now.tilt) * pace;
-    }
+    if (grow) now.age += Math.min(step, 0.05);
+    const turning = grow && turnTo(now, pace);
 
     const at = new THREE.Matrix4();
     const turn = new THREE.Quaternion();
@@ -209,22 +141,7 @@ function Scene({ from, counts, grow, onDay, onReady, onFail }: CityProps) {
     const spot = new THREE.Vector3();
     const big = new THREE.Vector3();
 
-    // Just far enough away for every corner of the slab, and the tallest tower, to be in the picture.
-    const lens = camera as THREE.PerspectiveCamera;
-    const half = Math.tan(THREE.MathUtils.degToRad(lens.fov / 2));
-    const middle = tallest * 0.3;
-    const back = new THREE.Vector3(Math.sin(now.yaw) * Math.cos(now.tilt), Math.sin(now.tilt), Math.cos(now.yaw) * Math.cos(now.tilt));
-    const right = new THREE.Vector3(Math.cos(now.yaw), 0, -Math.sin(now.yaw));
-    const over = back.clone().cross(right);
-    let away = 0;
-    for (const x of [-weeks / 2 - 0.7, weeks / 2 + 0.7])
-      for (const z of [-4.2, 5.8])
-        for (const y of [-0.7, tallest]) {
-          spot.set(x, y - middle, z);
-          away = Math.max(away, spot.dot(back) + Math.abs(spot.dot(right)) / (half * lens.aspect), spot.dot(back) + Math.abs(spot.dot(over)) / half);
-        }
-    lens.position.copy(back).multiplyScalar(away * 1.02).add(spot.set(0, middle, 0));
-    lens.lookAt(0, middle, 0);
+    stand(camera, now, corners, tallest * 0.3);
 
     const rise = (late: number) => 1 - (1 - clamp((now.age - late) / 0.7)) ** 3;
     floors.forEach(({ x, y, z, late }, i) => {
@@ -246,7 +163,7 @@ function Scene({ from, counts, grow, onDay, onReady, onFail }: CityProps) {
     pool.current!.instanceMatrix.needsUpdate = true;
     stone.current!.instanceMatrix.needsUpdate = true;
     glass.current!.instanceMatrix.needsUpdate = true;
-    if (grow && (now.age < 3 || Math.abs(now.toYaw - now.yaw) + Math.abs(now.toTilt - now.tilt) > 0.0005)) invalidate();
+    if (turning || (grow && now.age < 3)) invalidate();
   });
   useEffect(() => invalidate(), [grow, size, invalidate]);
 
@@ -266,14 +183,14 @@ function Scene({ from, counts, grow, onDay, onReady, onFail }: CityProps) {
       />
       <directionalLight position={[10, 16, -24]} intensity={0.28} color="#a19eff" />
       <mesh geometry={slab} position-y={-0.36} receiveShadow>
-        <meshStandardMaterial color="#191b20" roughness={0.6} metalness={0.4} />
+        <meshStandardMaterial color={look.slab} roughness={0.6} metalness={0.4 * +(look.glow > 0)} />
       </mesh>
       <instancedMesh key={`tiles ${days.length}`} ref={tiles} args={[undefined, undefined, days.length]} receiveShadow frustumCulled={false} onPointerMove={point(days)} onClick={point(days)} onPointerOut={leave}>
         <boxGeometry args={[0.86, 0.06, 0.86]} />
         <meshStandardMaterial roughness={0.8} metalness={0} />
       </instancedMesh>
       <instancedMesh key={`stone ${floors.length}`} ref={stone} args={[block, undefined, floors.length]} castShadow receiveShadow frustumCulled={false} onPointerMove={point(floors)} onClick={point(floors)} onPointerOut={leave}>
-        <meshStandardMaterial color="#5d6470" roughness={0.45} metalness={0.55} />
+        <meshStandardMaterial color={look.stone} roughness={0.45} metalness={look.metal} />
       </instancedMesh>
       <instancedMesh key={`glass ${windows.length}`} ref={glass} args={[undefined, undefined, windows.length]} frustumCulled={false} raycast={() => null}>
         <planeGeometry args={[WIDE * 0.7, FLOOR * 0.34]} />
@@ -281,13 +198,13 @@ function Scene({ from, counts, grow, onDay, onReady, onFail }: CityProps) {
       </instancedMesh>
       <instancedMesh key={`glow ${windows.length}`} ref={glow} args={[undefined, undefined, windows.length]} frustumCulled={false} raycast={() => null}>
         <planeGeometry args={[WIDE * 2.1, FLOOR * 1.9]} />
-        <meshBasicMaterial map={spotLight} color="#aeb6ff" transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <meshBasicMaterial map={spotLight} color="#aeb6ff" transparent opacity={look.glow} blending={THREE.AdditiveBlending} depthWrite={false} />
       </instancedMesh>
       <instancedMesh key={`pool ${lit.length}`} ref={pool} args={[undefined, undefined, lit.length]} frustumCulled={false} raycast={() => null}>
         <planeGeometry />
-        <meshBasicMaterial map={spotLight} color="#c9ced5" transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <meshBasicMaterial map={spotLight} color="#c9ced5" transparent opacity={look.glow} blending={THREE.AdditiveBlending} depthWrite={false} />
       </instancedMesh>
-      <Months names={names} />
+      <Months names={names} color={look.months} />
     </>
   );
 }

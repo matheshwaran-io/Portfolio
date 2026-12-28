@@ -26,10 +26,10 @@ export function Hero() {
             {person.role}. <span className="text-steel">I build the screen people use and the system that keeps it right.</span>
           </p>
           <div className="hero-actions">
-            <a href="/projects" className="button bg-snow text-page hover:bg-white">
+            <a href="/projects" className="button bg-snow text-page hover:bg-silver">
               View projects
             </a>
-            <a href={`mailto:${person.email}`} className="button border border-white/30 hover:border-white">
+            <a href={`mailto:${person.email}`} className="button border border-edge hover:border-snow">
               Email me
             </a>
           </div>

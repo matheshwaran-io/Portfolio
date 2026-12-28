@@ -2,16 +2,17 @@
 /* eslint-disable react-hooks/immutability -- three.js objects are changed in place on every frame, outside of rendering */
 
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clamp, LENS_X, lensPoint, shot, worldBox, type Box } from "@/lib/glasses";
+import { useTheme } from "@/lib/theme";
 
 export type FilmProps = {
   /** Scroll progress of the hero, 0 to 1. */
   progress: RefObject<number>;
   /** The portrait on the page: the scene takes over from it without a visible change. */
-  photo: RefObject<HTMLImageElement | null>;
+  photo: RefObject<HTMLElement | null>;
   /** Phones and tablets: the smaller portrait. */
   lite: boolean;
   /** An upright screen gets its own picture of both halves. */
@@ -184,7 +185,7 @@ const VIEW = /* glsl */ `
   uniform float uPhotoLight;
   uniform float uWorldLight;
   uniform float uDpr;
-  const vec3 PAGE = vec3(10.0, 11.0, 13.0) / 255.0;
+  uniform vec3 uPage;
 
   vec4 spline(float a) {
     return vec4(a * (a * (3.0 - a) - 3.0) + 1.0, a * a * (3.0 * a - 6.0) + 4.0, a * (a * (3.0 - 3.0 * a) + 3.0) + 1.0, a * a * a) / 6.0;
@@ -208,7 +209,7 @@ const VIEW = /* glsl */ `
     return mix(smoothed(map, uv, int(lod)), smoothed(map, uv, int(lod) + 1), fract(lod));
   }
   vec3 view(vec2 p, float photoBlur, float worldBlur) {
-    vec3 seen = PAGE;
+    vec3 seen = uPage;
     if (uPhotoLight > 0.0) {
       vec2 uv = (uEye.xy + (p - uEye.zw) / uZoom - uPhoto.xy) / uPhoto.zw;
       float texels = float(textureSize(uLow, 0).x) / (uPhoto.z * uZoom);
@@ -218,7 +219,7 @@ const VIEW = /* glsl */ `
         face = mix(face, look(uLit, uv, float(textureSize(uLit, 0).x) / (uPhoto.z * uZoom), photoBlur), lamp);
       }
       vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
-      seen = mix(PAGE, face, inside.x * inside.y * uPhotoLight);
+      seen = mix(uPage, face, inside.x * inside.y * uPhotoLight);
     }
     if (uWorldLight > 0.0) {
       vec2 uv = (p - uWorldBox.xy) / uWorldBox.zw;
@@ -230,9 +231,9 @@ const VIEW = /* glsl */ `
 const TINT = /* glsl */ `
   float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453) - 0.5; }`;
 
-function useScene(lite: boolean, tall: boolean) {
+function useScene(lite: boolean, tall: boolean, day: boolean) {
   const gl = useThree((s) => s.gl);
-  const [low, lit, world] = useLoader(THREE.TextureLoader, [lite ? "/hero/portrait-960.avif" : "/hero/portrait-1760.avif", "/hero/portrait-lit.avif", tall ? "/hero/both-sides-tall.avif" : "/hero/both-sides.avif"]);
+  const [low, lit, world] = useLoader(THREE.TextureLoader, [`/hero/portrait-${day ? "day-" : ""}${lite ? 960 : 1760}.avif`, `/hero/portrait-${day ? "day-" : ""}lit.avif`, tall ? "/hero/both-sides-tall.avif" : "/hero/both-sides.avif"]);
 
   const parts = useMemo(() => {
     for (const map of [low, lit, world]) {
@@ -244,6 +245,8 @@ function useScene(lite: boolean, tall: boolean) {
     }
     const uniforms = {
       uLow: { value: low },
+      // The page behind it, in the colours of globals.css.
+      uPage: { value: new THREE.Vector3(...(day ? [239, 240, 244] : [10, 11, 13])).divideScalar(255) },
       uLit: { value: lit },
       uWorld: { value: world },
       uPhoto: { value: new THREE.Vector4() },
@@ -351,7 +354,7 @@ function useScene(lite: boolean, tall: boolean) {
     const tips = new THREE.MeshStandardMaterial({ color: "#0c0d10", metalness: 0, roughness: 0.28, ...solid });
     const pads = new THREE.MeshStandardMaterial({ color: "#b9c1cc", metalness: 0, roughness: 0.12, depthWrite: false, ...solid });
     return { uniforms, face, materials: { backdrop, glass, coat, metal, tips, pads }, quad: new THREE.PlaneGeometry(2, 2), geometry: buildGlasses() };
-  }, [low, lit, world]);
+  }, [low, lit, world, day]);
 
   useLayoutEffect(() => {
     const room = new THREE.Scene();
@@ -381,7 +384,9 @@ function useScene(lite: boolean, tall: boolean) {
 }
 
 function Film({ progress, photo, lite, tall, onFrame, onReady, onFail }: FilmProps) {
-  const { uniforms, face, materials, quad, geometry } = useScene(lite, tall);
+  // The scene of the other theme takes over once its pictures are there.
+  const day = useDeferredValue(useTheme()) === "light";
+  const { uniforms, face, materials, quad, geometry } = useScene(lite, tall, day);
   const { size, invalidate, gl } = useThree();
   const glasses = useRef<THREE.Group>(null);
   const live = useRef({

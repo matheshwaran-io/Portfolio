@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { systems } from "../lib/architecture";
 import { projects } from "../lib/content";
 import saved from "../lib/contributions.json";
 import { parseYear, sumUp } from "../lib/contributions";
@@ -50,6 +51,17 @@ test("every project has three pieces of code, each with marked lines", () => {
       expect(column.match(/^>>$/gm)!.length % 2, `${id} ${i}: marks come in pairs`).toBe(0);
       expect(Number(column.split("\n")[0]), `${id} ${i}: marked lines and lens at the same height`).toBeCloseTo(spots[i].y, 5);
     });
+  }
+});
+
+test("every step of a journey is at a part that is drawn, and none stands still", () => {
+  for (const { id, layers, journeys } of systems) {
+    expect(projects.map((project) => project.id)).toContain(id);
+    const parts = layers.flatMap((layer) => layer.parts);
+    expect(new Set(parts).size, id).toBe(parts.length);
+    // A part nobody passes would do nothing when it is pressed.
+    expect(new Set(journeys.flatMap(({ steps }) => steps.map(({ at }) => at))), id).toEqual(new Set(parts));
+    for (const { name, steps } of journeys) expect(steps.slice(1).every(({ at }, i) => at !== steps[i].at), `${id}: ${name}`).toBe(true);
   }
 });
 

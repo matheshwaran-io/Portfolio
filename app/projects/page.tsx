@@ -27,20 +27,35 @@ export default function Page() {
             <h1 id="projects-title" className="display">
               Projects
             </h1>
-            <p className="section-lead">Each screen has a lens on it. Move it to read the code behind.</p>
+            <p className="section-lead">Four web apps for the moments when many people click at once. Pick one, or scroll through them all.</p>
           </div>
+
+          <ul className="gallery gutter">
+            {categories.flatMap((category) =>
+              category.projects.map(({ id, name, summary }) => (
+                <li key={id}>
+                  <a href={`#${id}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
+                    <img src={`/work/${id}-1200.avif`} alt="" width={1200} height={750} />
+                    <span>
+                      <b>{name}</b> <span>{summary}</span>
+                    </span>
+                  </a>
+                </li>
+              )),
+            )}
+          </ul>
 
           {categories.map(
             (category) =>
               category.projects.length > 0 && (
-                <section key={category.name} aria-label={category.name} className="category">
-                  <div className="gutter">
-                    <h2 className="display">
-                      {category.name} <span>{category.projects.length}</span>
-                    </h2>
-                  </div>
-                  {category.projects.map((project) => (
-                    <Case key={project.id} project={project} />
+                <section key={category.name} aria-label={category.name} className="category gutter">
+                  <h2 className="display">
+                    {category.name} <span>{category.projects.length}</span>
+                  </h2>
+                  <p className="text-steel">Move the lens over a screen to read the code behind it.</p>
+                  {category.projects.map((project, i) => (
+                    <Case key={project.id} project={project} i={i} />
                   ))}
                 </section>
               ),

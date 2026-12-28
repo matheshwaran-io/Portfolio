@@ -1,5 +1,6 @@
 import { Contact } from "@/components/contact";
 import { Hero } from "@/components/hero";
+import { KindWords, Toolkit, Worked } from "@/components/home-parts";
 import { SiteHead } from "@/components/site-head";
 import { additionalSkills, education, person, site, skillLayers } from "@/lib/content";
 
@@ -43,7 +44,7 @@ export default function Page() {
       <SiteHead />
       <main>
         <Hero />
-        <section id="what-i-do" tabIndex={-1} aria-labelledby="what-i-do-title" data-ground="light" className="section gutter">
+        <section id="what-i-do" tabIndex={-1} aria-labelledby="what-i-do-title" data-ground="paper" className="section gutter">
           {/* Each word comes into focus as the page scrolls. The spaces stay outside, so lines break as usual. */}
           <h2 id="what-i-do-title" className="statement display">
             {statement.split(" ").map((word, i) => (
@@ -57,15 +58,18 @@ export default function Page() {
               I&rsquo;m {person.name}, a full stack developer in {person.location}, in the second year of an MCA at SRM Institute of Science and Technology (SRMIST).
             </p>
             <p>
-              <a href="/projects" className="button bg-ink text-paper">
+              <a href="/projects" className="button bg-snow text-page hover:bg-silver">
                 See my projects
               </a>
-              <a href="/about" className="button border border-ink/30 hover:border-ink">
+              <a href="/about" className="button border border-edge hover:border-snow">
                 More about me
               </a>
             </p>
           </div>
         </section>
+        <Worked />
+        <Toolkit />
+        <KindWords />
         <Contact />
       </main>
     </>

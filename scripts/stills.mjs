@@ -10,8 +10,9 @@ const browser = await chromium.launch({
 });
 
 /** One frame of the hero at scroll progress `at`, without the words. `turn` drags the glasses by that many pixels. */
-async function frame({ width, height, at, turn, clip }) {
+async function frame({ width, height, at, turn, clip, theme = "dark" }) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
+  await page.addInitScript((name) => localStorage.setItem("theme", name), theme);
   await page.goto(url);
   await page.waitForSelector('[data-stage][data-view="live"]');
   await page.addStyleTag({ content: ".site-head, .hero-copy, .cap, nextjs-portal { display: none !important }" });
@@ -32,15 +33,17 @@ async function frame({ width, height, at, turn, clip }) {
 }
 
 const phone = { width: 390, height: 844 };
+const glasses = { width: 1800, height: 900, at: 0.33, turn: { x: -95, y: 40 }, clip: { x: 300, y: 125, width: 1200, height: 600 } };
 
 await Promise.all([
   frame({ width: 1440, height: 900, at: 0.76 }).then((image) => image.resize(2400).avif({ quality: 55 }).toFile("public/hero/film-wide.avif")),
   frame({ ...phone, at: 0.69 }).then((image) => image.avif({ quality: 55 }).toFile("public/hero/film-left.avif")),
   frame({ ...phone, at: 0.8 }).then((image) => image.avif({ quality: 55 }).toFile("public/hero/film-right.avif")),
-  frame({ width: 1800, height: 900, at: 0.33, turn: { x: -95, y: 40 }, clip: { x: 300, y: 125, width: 1200, height: 600 } }).then(async (image) => {
-    const glasses = await image.resize(2000).png().toBuffer();
-    await sharp(glasses).avif({ quality: 60 }).toFile("public/hero/glasses.avif");
-    const square = await sharp(glasses).extract({ left: 424, top: 0, width: 1500, height: 1000 }).extend({ top: 215, bottom: 285, background: "#0a0b0d" }).png().toBuffer();
+  frame({ ...glasses, theme: "light" }).then((image) => image.resize(2000).avif({ quality: 60 }).toFile("public/hero/glasses-day.avif")),
+  frame(glasses).then(async (image) => {
+    const pair = await image.resize(2000).png().toBuffer();
+    await sharp(pair).avif({ quality: 60 }).toFile("public/hero/glasses.avif");
+    const square = await sharp(pair).extract({ left: 424, top: 0, width: 1500, height: 1000 }).extend({ top: 215, bottom: 285, background: "#0a0b0d" }).png().toBuffer();
     await sharp(square).resize(180, 180).png().toFile("app/apple-icon.png");
   }),
   (async () => {

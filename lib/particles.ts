@@ -1,8 +1,10 @@
 import { clamp, WORN } from "./glasses";
+import { getTheme } from "./theme";
 
 /**
  * The intro, drawn by the graphics card alone: every grain knows its places from the start, and the
  * shaders work out where it is from the time. The processor only passes the time on, so it stays smooth.
+ * By night the grains are light, added to a dark ground. By day they are shade: the same sums, taken away from a light one.
  */
 
 /** Seconds at which the grains set out for the name, leave it as it comes down, and settle as the portrait, and at which the page opens. */
@@ -27,6 +29,7 @@ const SHARED = `#version 300 es
 precision highp float;
 uniform vec2 uStage;
 uniform float uTime;
+uniform bool uDay;
 // The curl of a few waves, each finer one riding on the coarser: a current that never piles up, like smoke.
 vec2 current(vec2 p, float t) {
   vec2 v = vec2(0.0);
@@ -95,8 +98,8 @@ void main() {
   float bokeh = smoothstep(0.9975, 1.0, luck) * smoothstep(0.1, 1.2, depth);
   float size = mix(mix(1.1 + 0.6 * seed.x, 2.0 + 0.9 * seed.x, c), 1.3 + 0.9 * depth, loose) + bokeh * 0.055 * h;
 
-  vec3 color = mix(vec3(0.72, 0.75, 0.82), vec3(1.0), seed.x);
-  color = mix(color, vec3(0.66, 0.64, 1.0), loose * (0.12 + 0.6 * step(0.86, luck)));
+  vec3 color = uDay ? vec3(0.96, 0.93, 0.86) : mix(vec3(0.72, 0.75, 0.82), vec3(1.0), seed.x);
+  color = mix(color, uDay ? vec3(0.74, 0.8, 0.1) : vec3(0.66, 0.64, 1.0), loose * (0.12 + 0.6 * step(0.86, luck)));
   color = mix(color, aTint.rgb, c);
 
   // One light crosses the stage. Dust that it does not reach stays dim.
@@ -143,7 +146,7 @@ in vec2 vAt;
 out vec4 color;
 void main() {
   float far = min(length((vAt / uStage - vec2(0.5, 0.46)) / vec2(0.7, 0.55)), 1.0);
-  color = vec4(mix(vec3(22.0, 24.0, 29.0), vec3(10.0, 11.0, 13.0), far) / 255.0, 1.0);
+  color = vec4((uDay ? mix(vec3(255.0), vec3(239.0, 240.0, 244.0), far) : mix(vec3(22.0, 24.0, 29.0), vec3(10.0, 11.0, 13.0), far)) / 255.0, 1.0);
 }`;
 
 /** The letters turn solid where the grains have arrived. */
@@ -152,6 +155,7 @@ uniform vec4 uBox;
 uniform float uWhen;
 uniform vec2 uRise;
 uniform sampler2D uPicture;
+uniform bool uGlow;
 in vec2 vAt;
 out vec4 color;
 void main() {
@@ -162,6 +166,12 @@ void main() {
   vec3 metal = mix(vec3(0.95, 0.957, 0.965), vec3(0.6, 0.63, 0.67), smoothstep(uRise.x, uRise.y, vAt.y));
   // The beam leaves the metal lit behind it, with a trace of violet at its edge, like the coating of the lenses.
   vec3 light = metal * mix(0.5, 1.0, smoothstep(0.9, -0.9, d)) + vec3(0.9) * exp(-d * d * 4.0) + vec3(0.2, 0.18, 0.5) * exp(-(d - 0.8) * (d - 0.8) * 3.0);
+  if (uDay) {
+    vec3 dark = mix(vec3(0.059, 0.067, 0.082), vec3(0.349, 0.38, 0.424), smoothstep(uRise.x, uRise.y, vAt.y));
+    light = mix(dark, vec3(0.62, 0.63, 0.68), 0.6 * smoothstep(-0.9, 0.9, d)) + vec3(0.2, 0.17, 0.62) * exp(-d * d * 3.0);
+    // What the soft shadow around them is made from is what they take away.
+    if (uGlow) light = 1.0 - light;
+  }
   color = vec4(light * ink, ink);
 }`;
 
@@ -212,6 +222,7 @@ function scatter({ width, height }: ImageData, box: Box, count: number, weigh: (
 
 /** Plays the intro in `box` from second `time` on, with `text` ending up where `title` stands, and calls back when the page may be shown. Returns a way to stop, which tells how far it got. */
 export function play(box: HTMLElement, text: string, title: HTMLElement, photo: HTMLImageElement, onOpen: () => void, time: number) {
+  const day = getTheme() === "light";
   const canvas = box.appendChild(document.createElement("canvas"));
   canvas.ariaHidden = "true";
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" })!;
@@ -302,8 +313,12 @@ export function play(box: HTMLElement, text: string, title: HTMLElement, photo: 
     sheet.width = sheet.height = 480;
     pen.drawImage(photo, 0, 0, 480, 480);
     const image = pen.getImageData(0, 0, 480, 480);
-    const bright = (at: number) => (image.data[at] * 0.3 + image.data[at + 1] * 0.59 + image.data[at + 2] * 0.11) * (image.data[at + 3] / 255);
-    const points = scatter(image, { x: face.left, y: face.top, w: face.width, h: face.height }, Math.floor((count * 3) / 5), (at) => Math.max(0, bright(at) - 12) ** 0.55);
+    // By day a grain brings what the photo takes away from the page.
+    const value = (at: number, k: number) => (day ? Math.max(0, 241 - image.data[at + k]) : image.data[at + k]) * (image.data[at + 3] / 255);
+    const bright = (at: number) => value(at, 0) * 0.3 + value(at, 1) * 0.59 + value(at, 2) * 0.11;
+    // There the page comes up between the suit and the name: `.hero-word::before` in globals.css.
+    const shown = (at: number) => (day ? clamp((place.top + 0.2 * size - face.top - (at / 1920 / 480) * face.height) / (0.42 * size)) : 1);
+    const points = scatter(image, { x: face.left, y: face.top, w: face.width, h: face.height }, Math.floor((count * 3) / 5), (at) => shown(at) * Math.max(0, bright(at) - 12) ** 0.55);
     // On a first visit Safari draws nothing while it prepares the photo for the screen. Then it is asked again.
     if (!points.length) return void setTimeout(portrait, 50);
     // On a small screen the grains crowd. Together they still give the same light.
@@ -316,7 +331,7 @@ export function play(box: HTMLElement, text: string, title: HTMLElement, photo: 
       // Half silver: the photo brings the full colour. Where the grains lie closer, each one gives less light.
       const grey = bright(from);
       const share = crowd * 510 * Math.max(0.05, grey / 255) ** 0.55;
-      grains.set([0, 1, 2].map((k) => (image.data[from + k] + grey) / share), i * 10 + 6);
+      grains.set([0, 1, 2].map((k) => (value(from, k) + grey) / share), i * 10 + 6);
     }
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, grains);
   };
@@ -343,7 +358,10 @@ export function play(box: HTMLElement, text: string, title: HTMLElement, photo: 
     gl.useProgram(made);
     gl.uniform2f(at("uStage"), w, h);
     gl.uniform1f(at("uTime"), time);
+    gl.uniform1i(at("uDay"), +day);
   };
+  /** On the screen, light is added by night and taken away by day. */
+  const mixing = (on: boolean) => gl.blendEquation(on && day ? gl.FUNC_REVERSE_SUBTRACT : gl.FUNC_ADD);
   const clean = () => {
     target(null);
     load(ground, 0);
@@ -360,7 +378,9 @@ export function play(box: HTMLElement, text: string, title: HTMLElement, photo: 
     gl.uniform4f(letters.at("uBox"), line.x, line.y + fall, line.w, line.h);
     gl.uniform2f(letters.at("uRise"), baseline - size * 0.62 + fall, baseline + size * 0.02 + fall);
     gl.uniform1f(letters.at("uWhen"), NAME);
+    gl.uniform1i(letters.at("uGlow"), +(scale < 1));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    mixing(scale >= 1);
     load(dust, time);
     // Fewer grains are larger, so that the picture stays as dense.
     gl.uniform1f(dust.at("uPixel"), scale * Math.sqrt(every));
@@ -369,6 +389,7 @@ export function play(box: HTMLElement, text: string, title: HTMLElement, photo: 
     gl.uniform1f(dust.at("uFall"), fall);
     gl.uniform2f(dust.at("uGlasses"), face.left + WORN.x * face.width, face.top + WORN.y * face.height);
     gl.drawArrays(gl.POINTS, 0, Math.floor(count / every));
+    mixing(false);
   };
   const blur = (time: number, from: typeof one, to: typeof one | null, x: number, y: number, strength: number, floor = 0) => {
     if (to) target(to);
@@ -415,7 +436,9 @@ export function play(box: HTMLElement, text: string, title: HTMLElement, photo: 
     blur(time, one, two, 8, 0, 1);
     clean();
     scene(time, pixel);
-    blur(time, two, null, 0, 0, 1);
+    mixing(true);
+    blur(time, two, null, 0, 0, day ? 0.4 : 1);
+    mixing(false);
     if (time > OPEN) end();
   });
 

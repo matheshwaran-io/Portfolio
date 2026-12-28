@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { systems } from "../lib/architecture";
 
 // The one part of the page that needs a real graphics card. On machines without one these tests are skipped,
 // and the fallback in site.spec.ts is what runs.
@@ -168,6 +169,30 @@ test("the year on GitHub stands there as a city, and names the day that is point
   await page.mouse.up();
   await page.waitForTimeout(600);
   expect((await city.locator("canvas").screenshot()).equals(before)).toBe(false);
+});
+
+test("the architecture stands there as a model, and its blocks can be pressed", async ({ page }) => {
+  await page.goto("/architecture");
+  const { id, journeys } = systems[0];
+  const system = page.locator(`#${id} .system`);
+  const model = system.locator(".system-stage");
+  await model.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(model).toHaveAttribute("data-ready");
+  await page.waitForTimeout(2500);
+  const step = journeys[0].steps[3];
+  const block = model.locator(`[data-part="${step.at}"]`);
+  const here = async () => (await block.boundingBox())!;
+  const before = await here();
+  await block.click();
+  await expect(system.getByText(step.text, { exact: true })).toBeVisible();
+  // Dragged, the model turns, and the buttons go with their blocks.
+  const { x, y, width } = (await model.boundingBox())!;
+  await page.mouse.move(x + width / 2, y + 30);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 + 160, y + 30, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(1500);
+  expect(Math.abs((await here()).x - before.x)).toBeGreaterThan(15);
 });
 
 test.describe("by touch", () => {

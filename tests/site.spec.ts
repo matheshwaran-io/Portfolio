@@ -1,14 +1,16 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { categories, certificate, menu, offers, person, projects, proofUrl, repoUrl, site, skillLayers } from "../lib/content";
+import { systems } from "../lib/architecture";
+import { categories, certificate, cloudCertificate, menu, offers, person, projects, proofUrl, repoUrl, site, skillLayers } from "../lib/content";
 import { resources, slug } from "../lib/resources";
 import { tools } from "../lib/tools";
 
 /** A link has done its job when the heading is in the upper part of the screen, clear of the floating bar. */
 const hasLanded = (section: Locator) =>
   section.evaluate((el) => {
-    const { top } = el.querySelector("h2, h3")!.getBoundingClientRect();
+    // A project's link leads to its card, which has the name in its middle.
+    const { top } = (el.matches(".case-anchor") ? el.nextElementSibling! : el.querySelector("h2, h3")!).getBoundingClientRect();
     return top > document.querySelector(".site-head")!.getBoundingClientRect().bottom && top < innerHeight * 0.35;
   });
 /** Browsers take no clicks while a view transition is running. */
@@ -16,7 +18,7 @@ const settled = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().some((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")))).toBe(false);
 
 test("a link to a section puts its heading clear of the bar", async ({ page }) => {
-  for (const [path, ids] of [["/", ["what-i-do", "contact"]], ["/about", ["skills", "proof", "away"]], ["/projects", [...projects.map(({ id }) => id), "build"]]] as const) {
+  for (const [path, ids] of [["/", ["what-i-do", "contact"]], ["/about", ["skills", "certificates", "away"]], ["/projects", [...projects.map(({ id }) => id), "build"]], ["/architecture", systems.map(({ id }) => id)]] as const) {
     for (const id of ids) {
       await page.goto(`/resources`);
       await page.goto(`${path}#${id}`);
@@ -32,7 +34,7 @@ test("the home page leads on to the projects and to About, and repeats neither",
     await expect(page).toHaveURL(new RegExp(`${path}$`));
   }
   await page.goto("/");
-  await expect(page.locator("main > section")).toHaveCount(3);
+  await expect(page.locator("main > section[id]")).toHaveCount(6);
   await expect(page.getByRole("article")).toHaveCount(0);
 });
 
@@ -49,7 +51,7 @@ test.describe("projects", () => {
   for (const project of projects) {
     test(`each caption of ${project.name} moves the lens, and the lines it talks about are inside`, async ({ page }) => {
       await page.goto("/projects");
-      const article = page.locator(`#${project.id}`);
+      const article = page.getByRole("article", { name: project.name });
       for (const [i, spot] of project.spots.entries()) {
         const button = article.getByRole("button", { name: spot.title });
         await button.click();
@@ -68,8 +70,8 @@ test.describe("projects", () => {
 
   test("the lens follows the pointer, names the nearest place, and goes back to it", async ({ page }) => {
     await page.goto("/projects");
-    const { id, spots } = projects[1];
-    const article = page.locator(`#${id}`);
+    const { name, spots } = projects[1];
+    const article = page.getByRole("article", { name });
     const plate = article.locator(".plate-window");
     await plate.scrollIntoViewIfNeeded();
     const box = (await plate.boundingBox())!;
@@ -82,19 +84,24 @@ test.describe("projects", () => {
     await isAt(article, spots[2]);
   });
 
-  test("case notes open from the keyboard, and every link leads to the right place", async ({ page }) => {
+  test("the story opens from the keyboard, and every link leads to the right place", async ({ page }) => {
     await page.goto("/projects");
     for (const project of projects) {
       const article = page.getByRole("article", { name: project.name });
-      const facts = article.getByRole("definition");
-      await expect(facts.first()).toBeHidden();
-      await article.locator("summary").focus();
+      const story = page.getByRole("dialog", { name: project.name });
+      const open = article.getByRole("button", { name: `The story of ${project.name}` });
+      const proofs = project.spots.map((s) => proofUrl(project, s.file, s.lines));
+      const hrefs = (place: Locator) => place.locator("a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+      await expect(story).toBeHidden();
+      await open.focus();
       await page.keyboard.press("Enter");
-      for (const { text } of project.notes) await expect(facts.getByText(text, { exact: true })).toBeVisible();
-      await page.keyboard.press("Enter");
-      await expect(facts.first()).toBeHidden();
-      const links = await article.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
-      expect(links).toEqual([...project.spots.map((s) => proofUrl(project, s.file, s.lines)), ...(project.live ? [project.live] : []), repoUrl(project)]);
+      for (const { text } of project.notes) await expect(story.getByRole("definition").getByText(text, { exact: true })).toBeVisible();
+      expect(await hrefs(story)).toEqual(proofs);
+      await page.keyboard.press("Escape");
+      await expect(story).toBeHidden();
+      await expect(open).toBeFocused();
+      const drawn = systems.some(({ id }) => id === project.id) ? [`/architecture#${project.id}`] : [];
+      expect(await hrefs(article)).toEqual([...(project.live ? [project.live] : []), repoUrl(project), ...drawn, ...proofs]);
     }
   });
 });
@@ -121,13 +128,16 @@ test("looking at a kind of work brings its projects into focus", async ({ page }
   }
 });
 
-test("the certificate is there to read, without the register number", async ({ page }) => {
+test("the certificates are there to read, without their numbers", async ({ page }) => {
   await page.goto("/about");
-  const proof = page.locator("#proof");
-  await expect(proof.getByRole("img", { name: new RegExp(certificate.title) })).toBeAttached();
-  await expect(proof.getByText(certificate.quote)).toBeAttached();
-  expect((await page.request.get((await proof.getByRole("link", { name: "Open it full size" }).getAttribute("href"))!)).ok()).toBe(true);
-  expect(await page.content()).not.toMatch(/RA\d{6,}/);
+  const section = page.locator("#certificates");
+  for (const { title, quote } of [certificate, cloudCertificate]) {
+    await expect(section.getByRole("img", { name: new RegExp(`^${title}`) })).toBeAttached();
+    await expect(section.getByText(quote)).toBeAttached();
+    expect((await page.request.get((await section.getByRole("link", { name: `Open the ${title} full size` }).getAttribute("href"))!)).ok()).toBe(true);
+  }
+  // Register numbers and certificate ids are long rows of letters and digits.
+  expect(await section.innerText()).not.toMatch(/\b(?=\w*\d)\w{9,}\b/);
 });
 
 test("contact links stand in About and at the foot of the page", async ({ page }) => {
@@ -241,10 +251,12 @@ test.describe("without JavaScript", () => {
       await expect(page.getByRole("heading", { name: project.name, exact: true })).toBeVisible();
       for (const spot of project.spots) await expect(page.getByText(spot.text)).toBeVisible();
     }
+    await page.goto("/architecture");
+    for (const { text } of systems.flatMap(({ journeys }) => journeys.flatMap(({ steps }) => steps))) await expect(page.getByText(text, { exact: true })).toBeVisible();
     await page.goto("/about");
     await expect(page.locator(".city svg")).toBeVisible();
     await expect(page.locator(".tools li")).toHaveCount(tools.length);
-    for (const id of ["skills", "proof", "away"]) await expect(page.locator(`#${id}-title`)).toBeVisible();
+    for (const id of ["skills", "certificates", "away"]) await expect(page.locator(`#${id}-title`)).toBeVisible();
   });
 
   test("the resources are all there", async ({ page }) => {
@@ -272,7 +284,7 @@ test.describe("with reduced motion", () => {
 
 test("only confirmed links and claims are on the pages", async ({ page }) => {
   const links: string[] = [];
-  for (const path of ["/", "/about", "/projects"]) {
+  for (const path of ["/", "/about", "/projects", "/architecture"]) {
     await page.goto(path);
     links.push(...(await page.getByRole("link", { includeHidden: true }).evaluateAll((all) => all.map((a) => a.getAttribute("href")!))));
     expect(await page.content()).not.toMatch(/curiousbees\.srmist|testimonial/i);
@@ -282,22 +294,30 @@ test("only confirmed links and claims are on the pages", async ({ page }) => {
   expect([...external].sort()).toEqual([person.github, person.linkedin, person.instagram, person.threads, ...projects.map(repoUrl), ...projects.flatMap((p) => p.live ?? [])].sort());
 });
 
-test.describe("the résumé", () => {
+test.describe("the resume", () => {
   test("opens from the menu bar on every page, with the PDF to download below it", async ({ page }) => {
     const response = await page.request.get("/resume.pdf");
     expect(response.headers()["content-type"]).toContain("application/pdf");
+    // Phones and some browsers pay no attention to a link's own wish to download. They do what the answer says.
+    const answer = await page.request.get("/resume/download");
+    expect(answer.headers()["content-disposition"]).toBe(`attachment; filename="${person.resumeFile}"`);
+    // Named as a PDF, Safari on an iPhone opens it instead of saving it.
+    expect(answer.headers()["content-type"]).toBe("application/octet-stream");
+    expect((await answer.body()).equals(await response.body())).toBe(true);
     for (const { href } of menu) {
       await page.goto(href);
       const link = page.locator(".site-resume");
       await link.click();
-      const dialog = page.getByRole("dialog", { name: "Résumé" });
-      const sheet = dialog.getByRole("img", { name: /^Résumé of/ });
+      const dialog = page.getByRole("dialog", { name: "RESUME" });
+      const sheet = dialog.getByRole("img", { name: /^Resume of/ });
       await expect(sheet).toBeVisible();
       // Drawn from the PDF that can be downloaded, not from an older one.
       await expect(sheet).toHaveAttribute("src", `/resume/${createHash("sha256").update(await response.body()).digest("hex").slice(0, 8)}.avif`);
       await expect.poll(() => sheet.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2200);
       const download = dialog.getByRole("link", { name: "Download PDF" });
-      await expect(download).toHaveAttribute("download", person.resumeFile);
+      const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
+      expect(file.suggestedFilename()).toBe(person.resumeFile);
+      await expect(dialog.getByRole("link", { name: "Open PDF" })).toHaveAttribute("href", "/resume.pdf");
       expect((await download.boundingBox())!.y).toBeGreaterThanOrEqual((await dialog.locator(".resume-stage").boundingBox())!.y + (await dialog.locator(".resume-stage").boundingBox())!.height);
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
@@ -308,7 +328,7 @@ test.describe("the résumé", () => {
 
   test("the lens goes to the part that is asked for, and the sheet comes close enough to read", async ({ page }) => {
     await page.goto("/resources");
-    const dialog = page.getByRole("dialog", { name: "Résumé" });
+    const dialog = page.getByRole("dialog", { name: "RESUME" });
     // "Close" comes to lie under the pointer, and the second click must not reach it.
     await page.locator(".site-resume").dblclick();
     await page.waitForTimeout(600);
@@ -357,11 +377,11 @@ test.describe("the résumé", () => {
 test("React keeps the page the server sent, instead of building it again", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  for (const path of ["/", "/about", "/projects", "/resources"]) {
+  for (const path of ["/", "/about", "/projects", "/architecture", "/resources"]) {
     await page.goto(path);
-    // The résumé only opens in a window once React has taken over.
-    await page.locator(".foot").getByRole("link", { name: "Résumé" }).click();
-    await expect(page.getByRole("dialog", { name: "Résumé" })).toBeVisible();
+    // The resume only opens in a window once React has taken over.
+    await page.locator(".foot").getByRole("link", { name: "RESUME" }).click();
+    await expect(page.getByRole("dialog", { name: "RESUME" })).toBeVisible();
   }
   expect(errors).toEqual([]);
 });
@@ -391,7 +411,7 @@ test("crawlers find the page, its pictures and an icon", async ({ request }) => 
   expect(robots).toContain(`Sitemap: ${site}/sitemap.xml`);
   const sitemap = await read("/sitemap.xml");
   expect(sitemap).toContain(`<loc>${site}/</loc>`);
-  for (const page of ["about", "projects", "resources"]) expect(sitemap).toContain(`<loc>${site}/${page}</loc>`);
+  for (const page of ["about", "projects", "architecture", "resources"]) expect(sitemap).toContain(`<loc>${site}/${page}</loc>`);
   const pictures = [...sitemap.matchAll(/<image:loc>(.+?)<\/image:loc>/g)].map(([, src]) => src);
   expect(pictures).toHaveLength(2);
   for (const src of [...pictures.map((src) => src.replace(site, "")), "/favicon.ico"]) await read(src);
@@ -407,10 +427,10 @@ test("the menu leads to every page from every page, and marks where the visitor 
       await expect(bar.locator("[aria-current]")).toHaveText([title]);
     }
   }
-  await expect(page.locator(".foot").getByRole("navigation").getByRole("link")).toContainText([...menu.map(({ title }) => title), "Résumé"]);
+  await expect(page.locator(".foot").getByRole("navigation").getByRole("link")).toContainText([...menu.map(({ title }) => title), "RESUME"]);
 });
 
-for (const path of ["about", "projects"])
+for (const path of ["about", "projects", "architecture"])
   test(`the ${path} page has its own title and preview`, async ({ page }) => {
     await page.goto(`/${path}`);
     await expect(page).toHaveTitle(new RegExp(`^${path} \\| ${person.name}$`, "i"));
@@ -429,7 +449,7 @@ test("the list beside the About page leads to each part and marks the one being 
     await settled(page);
   }
   // These two have the whole width, and the list stays behind.
-  for (const id of ["skills", "proof"]) {
+  for (const id of ["skills", "certificates"]) {
     await rail.getByRole("link", { name: id }).click();
     await expect.poll(() => hasLanded(page.locator(`#${id}`)), { message: id }).toBe(true);
     await settled(page);
@@ -444,6 +464,45 @@ test("the projects page shows every category that has a project, and nothing els
     const articles = page.getByRole("region", { name, exact: true }).getByRole("article");
     await expect(articles.getByRole("heading", { level: 3 })).toHaveText(shown.map((project) => project.name));
   }
+});
+
+test("light and dark: the choice holds on every page and after a reload", async ({ page }) => {
+  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.goto("/about");
+  const dark = await ground();
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await expect.poll(ground).not.toBe(dark);
+  const light = await ground();
+  await settled(page);
+  await page.reload();
+  expect(await ground()).toBe(light);
+  await page.goto("/projects");
+  expect(await ground()).toBe(light);
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect.poll(ground).toBe(dark);
+});
+
+test("a journey can be walked step by step, by its parts, and by itself", async ({ page }) => {
+  await page.goto("/architecture");
+  const { id, journeys } = systems[0];
+  const system = page.locator(`#${id} .system`);
+  const { name, steps } = journeys[1];
+  await system.getByRole("button", { name, exact: true }).click();
+  for (const step of [steps[2], steps[0]]) {
+    await system.getByRole("button", { name: step.title }).click();
+    await expect(system.getByText(step.text, { exact: true })).toBeVisible();
+    await expect(system.locator("[aria-current=step]")).toHaveText(step.at);
+  }
+  // A part of this journey is walked to. One that is not in it opens a journey it is in.
+  await system.locator(`[data-part="${steps[3].at}"]`).click();
+  await expect(system.getByText(steps[3].text, { exact: true })).toBeVisible();
+  await system.locator('[data-part="Door scanner"]').click();
+  await expect(system.getByRole("button", { name: journeys[2].name, exact: true })).toHaveAttribute("aria-pressed", "true");
+  await system.getByRole("button", { name, exact: true }).click();
+  await system.getByRole("button", { name: "Play the journey" }).click();
+  await expect(system.getByText(steps[1].text, { exact: true })).toBeVisible({ timeout: 8000 });
+  await system.getByRole("button", { name: "Pause" }).click();
+  await expect(system.getByRole("button", { name: "Play the journey" })).toBeVisible();
 });
 
 test.describe("resources", () => {

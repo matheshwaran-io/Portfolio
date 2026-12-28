@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { menu, projects } from "../lib/content";
+import { menu, person, projects } from "../lib/content";
 
 test("nothing pushes the page sideways", async ({ page, viewport }) => {
   await page.goto("/");
@@ -13,16 +13,18 @@ test("nothing pushes the page sideways", async ({ page, viewport }) => {
       expect(await width(), `${href} ${await section.getAttribute("id")}`).toBe(viewport!.width);
     }
     // The button at the end of the bar stays inside it.
-    const [bar, last] = await Promise.all([".site-head", ".site-resume"].map((part) => page.locator(part).evaluate((el) => el.getBoundingClientRect().right)));
+    const [bar, last] = await Promise.all([".site-head", ".site-hello"].map((part) => page.locator(part).evaluate((el) => el.getBoundingClientRect().right)));
     expect(last).toBeLessThanOrEqual(bar);
   }
 });
 
-test("the résumé can be read and downloaded on a phone", async ({ page, viewport }) => {
+test("the resume can be read and downloaded on a phone", async ({ page, viewport }) => {
   await page.goto("/");
   await page.locator(".site-resume").tap();
-  const dialog = page.getByRole("dialog", { name: "Résumé" });
-  await expect(dialog.getByRole("link", { name: "Download PDF" })).toBeInViewport({ ratio: 1 });
+  const dialog = page.getByRole("dialog", { name: "RESUME" });
+  for (const name of ["Download PDF", "Open PDF"]) await expect(dialog.getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+  const [file] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("link", { name: "Download PDF" }).tap()]);
+  expect(file.suggestedFilename()).toBe(person.resumeFile);
   await dialog.getByRole("button", { name: "Read it large" }).tap();
   // Too wide for the screen on purpose, so the window scrolls in both directions.
   await expect.poll(async () => (await dialog.locator(".resume-paper").boundingBox())!.width).toBeGreaterThan(viewport!.width * 1.5);
@@ -34,8 +36,8 @@ test("the résumé can be read and downloaded on a phone", async ({ page, viewpo
 
 test("a finger pulls the screen along under the lens, and still scrolls the page", async ({ page }) => {
   await page.goto("/projects");
-  const { id, spots } = projects[2];
-  const article = page.locator(`#${id}`);
+  const { name, spots } = projects[2];
+  const article = page.getByRole("article", { name });
   const plate = article.locator(".plate-window");
   await expect(plate).toHaveCSS("touch-action", "pan-y");
   await plate.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -46,9 +48,9 @@ test("a finger pulls the screen along under the lens, and still scrolls the page
   const touch = (type: string, x: number) =>
     plate.evaluate((el, [type, x]) => el.dispatchEvent(new PointerEvent(type as string, { pointerType: "touch", clientX: x as number, clientY: 400, bubbles: true })), [type, x]);
   await touch("pointerdown", 340);
-  for (let x = 320; x >= 0; x -= 20) await touch("pointermove", x);
-  await touch("pointerup", 0);
-  await expect.poll(left).toBeLessThan(start - 200);
+  for (let x = 320; x >= 130; x -= 10) await touch("pointermove", x);
+  await touch("pointerup", 130);
+  await expect.poll(left).toBeLessThan(start - 100);
   await expect(article.getByRole("button", { name: spots[1].title })).toHaveAttribute("aria-pressed", "true");
   // Let go, it settles where that caption's own button would have put it.
   await page.waitForTimeout(1500);
@@ -64,7 +66,7 @@ test("a finger pulls the screen along under the lens, and still scrolls the page
   })).toBe(true);
 });
 
-for (const path of ["/", "/about", "/projects", "/resources"]) test(`everything meant to be tapped is big enough on ${path}`, async ({ page }) => {
+for (const path of ["/", "/about", "/projects", "/architecture", "/resources"]) test(`everything meant to be tapped is big enough on ${path}`, async ({ page }) => {
   await page.goto(path);
   const small = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("main a, main button, main summary, main input, main select, header a, header button")]

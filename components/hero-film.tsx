@@ -12,7 +12,7 @@ const FilmScene = dynamic(() => import("./film-scene"), { ssr: false });
 /** The pinned first screen. Shows the portrait at once, and hands over to the 3D scene when that is ready. */
 export function HeroFilm({ children }: { children: ReactNode }) {
   const stage = useRef<HTMLDivElement>(null);
-  const photo = useRef<HTMLImageElement>(null);
+  const photo = useRef<HTMLDivElement>(null);
   const progress = useRef(0);
   const live = useRef(false);
   const [intro, setIntro] = useState(true);
@@ -80,18 +80,27 @@ export function HeroFilm({ children }: { children: ReactNode }) {
     <>
       {intro && <Intro onEnd={onIntroEnd} />}
       <div ref={stage} className="stage" data-stage data-view={view} data-beat="rest">
-        {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed; the 3D scene lays itself over this exact box */}
-        <img
-          ref={photo}
-          className="hero-photo"
-          src="/hero/portrait-1760.avif"
-          srcSet="/hero/portrait-960.avif 960w, /hero/portrait-1760.avif 1760w"
-          sizes="(max-aspect-ratio: 85/100) min(148vw, 82svh), min(112svh, 76vw)"
-          alt="Matheshwaran R in a black suit and silver glasses, looking at the camera"
-          width={1760}
-          height={1760}
-          fetchPriority="high"
-        />
+        {/* The 3D scene lays itself over this exact box. */}
+        <div ref={photo} className="hero-photo">
+          {(["night", "day"] as const).map((time) => {
+            const src = `/hero/portrait-${time === "day" ? "day-" : ""}`;
+            return (
+              // eslint-disable-next-line @next/next/no-img-element -- already sized and compressed
+              <img
+                key={time}
+                className={`by-${time}`}
+                src={`${src}1760.avif`}
+                srcSet={`${src}960.avif 960w, ${src}1760.avif 1760w`}
+                sizes="(max-aspect-ratio: 85/100) min(148vw, 82svh), min(112svh, 76vw)"
+                alt="Matheshwaran R in a black suit and silver glasses, looking at the camera"
+                width={1760}
+                height={1760}
+                fetchPriority={time === "night" ? "high" : undefined}
+                loading={time === "day" ? "lazy" : undefined}
+              />
+            );
+          })}
+        </div>
         {scene && (
           <Guard onFail={onFail}>
             <div className="film">

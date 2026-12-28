@@ -12,7 +12,7 @@ export function Build() {
   const { seenIn } = offers[picked ?? centred];
 
   return (
-    <section id="build" tabIndex={-1} aria-labelledby="build-title" data-ground="light" className="section gutter">
+    <section id="build" tabIndex={-1} aria-labelledby="build-title" data-ground="paper" className="section gutter">
       <SectionHead id="build" title="What I can build">Four kinds of work I have done before, and the projects that show each one.</SectionHead>
       <div className="build">
         <ul className="screens" aria-hidden>

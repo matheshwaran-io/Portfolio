@@ -13,6 +13,9 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", pre
 const title = `${person.name}, ${person.role}`;
 const description = `Portfolio of ${person.name}, a full stack developer in ${person.location} and MCA student at SRMIST. Projects in Next.js, NestJS and PostgreSQL, with the code to read.`;
 
+/** Runs in the head, before anything is painted. Also when the page comes back from the browser's memory, and when another tab changes the theme. */
+const themeScript = `(()=>{const set=()=>{let t;try{t=localStorage.getItem("theme")}catch{}document.documentElement.dataset.theme=t==="light"?"light":"dark"};set();addEventListener("pageshow",(e)=>e.persisted&&set());addEventListener("storage",(e)=>e.key==="theme"&&set())})()`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(site),
   alternates: { canonical: "/" },
@@ -28,7 +31,10 @@ export const viewport: Viewport = { themeColor: "#0a0b0d", colorScheme: "dark", 
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${mona.variable} ${mono.variable}`}>
+    <html lang="en" className={`${mona.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         {children}
         {resumePicture && <Resume picture={resumePicture} />}
@@ -37,8 +43,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <path d={lensPath} />
           </clipPath>
           <linearGradient id="coated" x1="0.2" y1="0" x2="0.5" y2="1">
-            <stop offset="0" stopColor="#6d68f0" />
-            <stop offset="0.6" stopColor="#14151c" />
+            <stop offset="0" style={{ stopColor: "var(--mark)" }} />
+            <stop offset="0.6" style={{ stopColor: "var(--mark-end)" }} />
           </linearGradient>
         </svg>
       </body>

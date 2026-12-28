@@ -21,12 +21,13 @@ export const person = {
   threads: "https://www.threads.com/@matheshwaran.in",
 };
 
-/** The menu, in the bar and at the foot of every page. */
+/** The menu, in the bar and at the foot of every page. Icons are lines, drawn 24 units wide. */
 export const menu = [
-  { title: "Home", href: "/#top" },
-  { title: "About", href: "/about" },
-  { title: "Projects", href: "/projects" },
-  { title: "Resources", href: "/resources" },
+  { title: "Home", href: "/#top", icon: "M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1Z" },
+  { title: "About", href: "/about", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20c.8-3.6 3.8-5 7.5-5s6.7 1.4 7.5 5" },
+  { title: "Projects", href: "/projects", icon: "M4 7.5A1.5 1.5 0 0 1 5.5 6h4l2 2.5h7A1.5 1.5 0 0 1 20 10v7.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z" },
+  { title: "Architecture", href: "/architecture", icon: "m12 3.5 8.5 4.3L12 12 3.5 7.8ZM3.5 12l8.5 4.3 8.5-4.3M3.5 16.2l8.5 4.3 8.5-4.3" },
+  { title: "Resources", href: "/resources", icon: "M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z" },
 ];
 
 /** The order here is the order everywhere: cases, skill columns, repositories. */
@@ -245,12 +246,10 @@ export const repoUrl = (project: Project) => `${person.github}/${project.repo}`;
 export const proofUrl = (project: Project, proof: string, lines = "") =>
   proof.startsWith("https:") ? proof : `${repoUrl(project)}/blob/${project.commit}/${encodeURI(proof)}${lines && `#${lines}`}`;
 
-/** MERN is the acronym: MongoDB, Express.js, React, Node.js. */
 export const course = {
   name: "MERN Full Stack Course",
   place: "GeeksforGeeks, Bengaluru",
   year: "Feb 2025",
-  stack: ["MongoDB", "Express.js", "React", "Node.js"],
 };
 
 export const cloudInternship = {
@@ -259,10 +258,11 @@ export const cloudInternship = {
   year: "Oct 2025 – Dec 2025",
 };
 
-/** Additional skills from the résumé outside the code-proof matrix above. */
+/** Additional skills from the resume, outside the code-proof matrix below. */
 export const additionalSkills: { label: string; items: string[] }[] = [
   { label: "Programming & Web", items: ["Python", "JavaScript", "SQL", "HTML", "CSS"] },
   { label: "Frontend", items: ["Progressive Web Apps (PWA)"] },
+  { label: "Databases", items: ["MongoDB", "Firebase"] },
   { label: "Cloud & DevOps", items: ["AWS S3", "Git", "GitHub", "CI/CD"] },
   { label: "Testing", items: ["Unit Testing", "Integration Testing", "End-to-End (E2E) Testing"] },
   { label: "Core Concepts & Security", items: ["OOP", "DBMS", "Role-Based Access Control (RBAC)", "JWT Authentication", "Row-Level Security (RLS)"] },
@@ -351,7 +351,6 @@ export const skillLayers: { name: string; skills: Skill[] }[] = [
           gq: "src/db/schema.ts",
         },
       },
-      { name: "MongoDB", seen: {} },
       {
         name: "Supabase",
         seen: {
@@ -361,7 +360,6 @@ export const skillLayers: { name: string; skills: Skill[] }[] = [
           gq: "src/lib/supabase-client.ts",
         },
       },
-      { name: "Firebase", seen: {} },
       { name: "Prisma", seen: { curiousbees: "apps/api/prisma/schema.prisma" } },
       {
         name: "Drizzle ORM",
@@ -381,8 +379,11 @@ export const skillLayers: { name: string; skills: Skill[] }[] = [
   },
 ];
 
-/** Newest first. */
-export const experience: { place: string; title: string; span: string; text: string; points: { id?: ProjectId; text: string }[] }[] = [
+const cloud = "M7 18.5a4.5 4.5 0 0 1-.6-8.96 5.8 5.8 0 0 1 11.2-.34A4.7 4.7 0 0 1 17 18.5Z";
+const cap = "M12 5 2.5 9.5 12 14l9.5-4.5ZM6.5 11.6V16c1.6 1.4 3.4 2 5.5 2s3.9-.6 5.5-2v-4.4M21.5 9.5V15";
+
+/** Newest first. `mark` is a picture, or a line icon 24 units wide. The home page shows it with the chips, and leads to `href`. */
+export const experience: { place: string; title: string; span: string; text: string; points: { id?: ProjectId; text: string }[]; mark: string; chips: string[]; href: string }[] = [
   {
     place: "Three web apps",
     title: "Full Stack Developer",
@@ -393,6 +394,9 @@ export const experience: { place: string; title: string; span: string; text: str
       { id: "eventdeck", text: "event booking with 10-minute holds, QR tickets and Razorpay payments in test mode" },
       { id: "gq", text: "check-in with a QR code that changes every ten seconds and a check on location" },
     ],
+    mark: "m8.5 8-4.5 4 4.5 4M15.5 8l4.5 4-4.5 4M13.5 5.5l-3 13",
+    chips: ["Electify", "EventDeck", "GQ Attendance"],
+    href: "/projects",
   },
   {
     place: "CuriousBees",
@@ -405,13 +409,19 @@ export const experience: { place: string; title: string; span: string; text: str
       { text: "Added audit logging for administrative actions" },
       { text: "Tested AWS S3 storage and contributed to the version\u00a02 handoff for university deployment" },
     ],
+    mark: "/about/curiousbees.avif",
+    chips: ["NestJS", "Prisma", "Audit logging", "Team of 14"],
+    href: "/projects#curiousbees",
   },
   {
     place: "AICTE–EduSkills",
     title: "Cloud Virtual Intern",
     span: `${cloudInternship.year}, SRMIST`,
-    text: "Completed a 10-week virtual internship on the AWS Academy curriculum.",
+    text: "Completed a 10-week virtual internship on the AWS Academy curriculum, with grade O.",
     points: [],
+    mark: cloud,
+    chips: ["AWS Academy", "10 weeks", "Grade O"],
+    href: "/about#certificates",
   },
 ];
 
@@ -426,6 +436,20 @@ export const certificate = {
   from: "Department of Computer Applications, SRM Institute of Science and Technology",
   text: "Three-month in-house internship on the Curious Bees project, 25 May to 25 August 2026.",
   quote: "Throughout the internship, the student demonstrated commendable learning, strong technical performance, and a professional work ethic.",
+  /** What a reader in a hurry should see of it. */
+  strong: ["commendable learning", "strong technical performance", "professional work ethic"],
+  by: "Department of Computer Applications",
+  mark: cap,
+};
+
+export const cloudCertificate = {
+  title: "Cloud internship certificate",
+  from: "AICTE, Ministry of Education and EduSkills, with the curriculum of AWS Academy",
+  text: "10-week Cloud Virtual Internship, October to December 2025. Grade O, for Outstanding (90 to 100).",
+  quote: "May this Internship learning propel you toward a bright and successful career.",
+  strong: ["bright and successful career"],
+  by: "AICTE and EduSkills",
+  mark: cloud,
 };
 
 export const offers: { title: string; text: string; seenIn: ProjectId[] }[] = [

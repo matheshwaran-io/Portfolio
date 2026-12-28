@@ -32,8 +32,12 @@ export function Contact() {
           Now, your side.
         </h2>
         <div className="contact-body">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a still from the 3D scene, already compressed */}
-          <img src="/hero/glasses.avif" alt="" width={2000} height={1000} loading="lazy" className="contact-glasses" />
+          <div className="contact-glasses">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a still from the 3D scene, already compressed */}
+            <img src="/hero/glasses.avif" alt="" width={2000} height={1000} loading="lazy" className="by-night" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- a still from the 3D scene, already compressed */}
+            <img src="/hero/glasses-day.avif" alt="" width={2000} height={1000} loading="lazy" className="by-day" />
+          </div>
           <div className="letter" role="group" aria-label="Write to me">
             <p onKeyDown={(e) => e.key === "Enter" && (e.target as Element).matches("input") && send.current!.click()}>
               Hi Matheshwaran, I&rsquo;m{" "}
@@ -47,7 +51,7 @@ export function Contact() {
               </select>
             </p>
             <div className="letter-actions">
-              <a ref={send} href={mailto(person.email, message(name, company, topic))} className="button bg-snow text-page hover:bg-white">
+              <a ref={send} href={mailto(person.email, message(name, company, topic))} className="button bg-snow text-page hover:bg-silver">
                 Open as an email
               </a>
               <p>

@@ -15,10 +15,10 @@ const parts = [
   { title: "Training", x: 0.2, y: 0.9 },
 ];
 
-/** Opens the résumé over the page it stands on. Without scripts, and with a key held for a new tab, it is a plain link to the PDF. */
+/** Opens the resume over the page it stands on. Without scripts, and with a key held for a new tab, it is a plain link to the PDF. */
 export const ResumeLink = (props: ComponentProps<"a">) => <a href="/resume.pdf" data-resume="" aria-haspopup="dialog" {...props} />;
 
-/** The résumé as a sheet of paper under one lens of the glasses. A click brings it close enough to read as it is. */
+/** The resume as a sheet of paper under one lens of the glasses. A click brings it close enough to read as it is. */
 export function Resume({ picture }: { picture: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -87,19 +87,19 @@ export function Resume({ picture }: { picture: string }) {
   };
 
   return (
-    <dialog ref={dialog} tabIndex={-1} className="resume" aria-label="Résumé" data-near={near || undefined} onClose={onClose}>
+    <dialog ref={dialog} tabIndex={-1} className="resume" aria-label="RESUME" data-near={near || undefined} onClose={onClose}>
       {open && (
         <>
           <div className="resume-bar gutter">
             <p>
-              Résumé <span className="text-steel">{person.name}</span>
+              RESUME <span className="text-steel">{person.name}</span>
             </p>
             <button type="button" onClick={(e) => e.timeStamp - changed.current > 500 && dialog.current!.close()} className="head-link cursor-pointer">
               Close <kbd className="font-sans text-[0.9rem] text-steel max-[899px]:hidden">Esc</kbd>
             </button>
           </div>
 
-          <ul className="resume-parts gutter" aria-label="Parts of the résumé">
+          <ul className="resume-parts gutter" aria-label="Parts of the resume">
             {parts.map(({ title }, i) => (
               <li key={title}>
                 <button type="button" aria-pressed={!near && i === at} onClick={() => pick(i)}>
@@ -131,7 +131,7 @@ export function Resume({ picture }: { picture: string }) {
                 ratio={3111 / 2200}
                 className="resume-plate"
                 // eslint-disable-next-line @next/next/no-img-element -- already sized and compressed
-                picture={<img src={picture} alt={`Résumé of ${person.name}, ${person.role}. The PDF below holds it as text.`} width={2200} height={3111} draggable={false} />}
+                picture={<img src={picture} alt={`Resume of ${person.name}, ${person.role}. The PDF below holds it as text.`} width={2200} height={3111} draggable={false} />}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- the same picture, larger */}
                 <img src={picture} alt="" width={2200} height={3111} className="size-full" />
@@ -140,10 +140,14 @@ export function Resume({ picture }: { picture: string }) {
           </div>
 
           <div className="resume-end gutter">
-            <a href="/resume.pdf" download={person.resumeFile} className="button bg-snow text-page hover:bg-white">
+            <a href="/resume/download" download={person.resumeFile} className="button bg-snow text-page hover:bg-silver">
               Download PDF
             </a>
-            <button type="button" onClick={() => move(0, parts[at].y)} className="button border border-white/30 hover:border-white">
+            {/* Some apps let nothing be saved from the browser inside them. There the file can still be read. */}
+            <a href="/resume.pdf" className="button border border-edge hover:border-snow">
+              Open PDF
+            </a>
+            <button type="button" onClick={() => move(0, parts[at].y)} className="button border border-edge hover:border-snow">
               {near ? "Whole page" : "Read it large"}
             </button>
           </div>

@@ -1,4 +1,4 @@
-// Draws the picture of the résumé that the résumé window shows. Run it after replacing public/resume.pdf, on a Mac: node scripts/resume.mjs
+// Draws the picture of the resume that the resume window shows. Run it after replacing public/resume.pdf, on a Mac: node scripts/resume.mjs
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";

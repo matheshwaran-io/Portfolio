@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Away } from "@/components/away";
+import { Certificates } from "@/components/certificates";
 import { channels, Icon } from "@/components/channels";
 import { City } from "@/components/city";
 import { Foot } from "@/components/foot";
-import { Proof } from "@/components/proof";
 import { Rail } from "@/components/rail";
 import { SiteHead } from "@/components/site-head";
 import { Skills } from "@/components/skills";
@@ -30,7 +30,7 @@ const parts = [
   { id: "toolkit", title: "Toolkit" },
   { id: "github", title: "GitHub" },
   { id: "skills", title: "Skills" },
-  { id: "proof", title: "Proof" },
+  { id: "certificates", title: "Certificates" },
 ];
 
 const Part = ({ id, heading, children }: { id: string; heading: string; children: React.ReactNode }) => (
@@ -184,16 +184,16 @@ export default async function Page() {
         </div>
 
         <Skills />
-        <Proof />
+        <Certificates />
         <Away />
 
         <div className="gutter">
           <div className="talk">
             <h2 className="display">Want to talk?</h2>
-            <a href="/projects" className="button border border-white/30 hover:border-white">
+            <a href="/projects" className="button border border-edge hover:border-snow">
               See my projects
             </a>
-            <a href={`mailto:${person.email}`} className="button bg-snow text-page hover:bg-white">
+            <a href={`mailto:${person.email}`} className="button bg-snow text-page hover:bg-silver">
               Email me
             </a>
           </div>
