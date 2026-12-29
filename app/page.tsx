@@ -1,6 +1,6 @@
 import { Contact } from "@/components/contact";
 import { Hero } from "@/components/hero";
-import { About, KindWords, Toolkit, Worked } from "@/components/home-parts";
+import { About, KindWords, Toolkit, Work, Worked } from "@/components/home-parts";
 import { SiteHead } from "@/components/site-head";
 import { additionalSkills, education, person, site, skillLayers } from "@/lib/content";
 
@@ -68,6 +68,7 @@ export default function Page() {
             </p>
           </div>
         </section>
+        <Work />
         <Worked />
         <Toolkit />
         <KindWords />

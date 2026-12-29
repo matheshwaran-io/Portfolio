@@ -65,14 +65,14 @@ export const projects: Project[] = [
     summary: "An academic collaboration platform for scholar-supervisor applications, Ph.D. research tracking, publications and university governance.",
     role: "Full Stack Developer Intern, May–August 2026 (14-member team)",
     stack: ["Next.js", "NestJS", "PostgreSQL", "Prisma", "Docker"],
-    alt: "CuriousBees audit log: a table of administrative actions with the person, details, category, severity and time of each",
-    sample: "The real interface, filled with sample data.",
+    alt: "CuriousBees research scholar portal: the thesis topic, its stage, three of six, what needs attention and the supervisor",
+    sample: "The real interface, filled with sample data. The scholar, the supervisor and the thesis are made up.",
     spots: [
       {
-        title: "Only admins can open this page",
-        text: "The route names the roles it accepts. A guard turns everyone else away before the log is read.",
-        file: "apps/api/src/admin/audit.controller.ts",
-        lines: "L8-L11",
+        title: "The portal opens only for approved scholars",
+        text: "The route asks for an approved account and the scholar role. Guards turn everyone else away before any research is read.",
+        file: "apps/api/src/my-research/my-research.controller.ts",
+        lines: "L19-L22",
       },
       {
         title: "A supervisor is assigned in full, or not at all",
@@ -81,10 +81,10 @@ export const projects: Project[] = [
         lines: "L268-L315",
       },
       {
-        title: "Entries say what changed",
-        text: "An entry can hold the person, their role and the target, with the state before and after.",
-        file: "apps/api/src/admin/audit-helper.ts",
-        lines: "L29-L58",
+        title: "Scholars change only their own milestones",
+        text: "A milestone is looked up together with the scholar's own research, so the id of someone else's finds nothing.",
+        file: "apps/api/src/my-research/my-research.service.ts",
+        lines: "L217-L225",
       },
     ],
     notes: [
@@ -101,7 +101,8 @@ export const projects: Project[] = [
     summary: "Elective registration, designed to prevent overbooking.",
     role: "September 2026",
     stack: ["Next.js", "TypeScript", "PostgreSQL", "Drizzle ORM"],
-    alt: "Electify sign-in page: the headline “Elective registration, without the scramble” beside a grid of seats and a sign-in form",
+    alt: "Electify's student registration window while it is open: elective subjects with the seats left on each, two of them picked and ready to confirm",
+    sample: "The real interface, filled with sample data. The student is made up.",
     spots: [
       {
         title: "The last seat goes to one student",

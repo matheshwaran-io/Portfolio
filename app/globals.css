@@ -1356,6 +1356,10 @@ html[data-turning] {
       transform-origin: left;
       transition: transform 0.7s var(--ease-focus);
       content: "";
+
+      @media (forced-colors: active) {
+        background: Highlight;
+      }
     }
 
     &:is(:hover, [aria-pressed="true"]) {
@@ -1808,6 +1812,549 @@ html[data-turning] {
   white-space: nowrap;
 }
 
+/* A browser window. Its tabs are the projects, and in each of them the app is being used. */
+.demo {
+  margin-top: clamp(2rem, 6svh, 3.5rem);
+}
+
+.demo-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+  border: 1px solid var(--color-line);
+  border-bottom: 0;
+  border-radius: 1.1rem 1.1rem 0 0;
+  padding: 0.5rem 0.5rem 0;
+  background: color-mix(in srgb, var(--color-raised) 45%, var(--color-page));
+
+  button {
+    display: flex;
+    min-width: 0;
+    min-height: 2.9rem;
+    align-items: center;
+    gap: 0.6rem;
+    border-radius: 0.7rem 0.7rem 0 0;
+    padding: 0 1.15rem 0 0.9rem;
+    color: var(--color-steel);
+    font-weight: 520;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color 0.25s,
+      background 0.25s;
+
+    &:hover {
+      color: var(--color-snow);
+    }
+
+    &[aria-selected="true"] {
+      background: var(--color-raised);
+      color: var(--color-snow);
+    }
+  }
+
+  img {
+    flex: none;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 0.32rem;
+  }
+
+  @media (forced-colors: active) {
+    [aria-selected="true"] {
+      text-decoration: underline;
+    }
+  }
+
+  /* On a phone the closed tabs are only their icons. */
+  @media (max-width: 47.9rem) {
+    gap: 0 0.15rem;
+    padding-inline: 0.35rem;
+
+    button {
+      flex: 1 1 0;
+      min-width: min-content;
+      justify-content: center;
+      gap: 0.5rem;
+      padding-inline: 0.35rem;
+
+      &[aria-selected="true"] {
+        flex-grow: 6;
+        padding-inline: 0.6rem;
+        white-space: normal;
+      }
+
+      &:not([aria-selected="true"]) span {
+        position: absolute;
+        width: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+  }
+}
+
+.demo-screen {
+  overflow: clip;
+  border: 1px solid var(--color-line);
+  border-top: 0;
+  border-radius: 0 0 1.1rem 1.1rem;
+  background: var(--color-raised);
+  box-shadow: 0 3rem 5rem -3rem var(--shade);
+
+  /* Then there are no tabs on top of it. */
+  @media (scripting: none) {
+    border-top: 1px solid var(--color-line);
+    border-radius: 1.1rem;
+  }
+}
+
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--color-line);
+  padding: 0.5rem 0.6rem;
+  font-size: 0.94rem;
+
+  p {
+    flex: 1 1 8rem;
+    overflow: hidden;
+    border-radius: 2rem;
+    padding: 0.3rem 1rem;
+    background: var(--color-page);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span,
+  small {
+    color: var(--color-steel);
+  }
+
+  small {
+    font-size: inherit;
+    white-space: nowrap;
+  }
+
+  button {
+    display: grid;
+    flex: none;
+    width: 2.4rem;
+    height: 2.4rem;
+    place-items: center;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.25s;
+
+    &:hover {
+      background: var(--color-line);
+    }
+  }
+
+  svg {
+    width: 1.25rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.demo-stage {
+  position: relative;
+  container-type: size;
+  /* Never so flat that a dialog in the middle of a page would be cut. */
+  height: max(21rem, 58svh, 30vw);
+  overflow: clip;
+  background: #f5f6f8;
+  forced-color-adjust: none;
+
+  /* On a phone the words of the step have to fit under it. */
+  @media (max-width: 47.9rem) {
+    height: clamp(20rem, 48svh, 30rem);
+  }
+}
+
+/* One page of the app, larger than the stage. The camera moves by moving it. */
+.demo-page {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+
+  img {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+  }
+
+  &::after {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    background: #0a0b0d;
+    opacity: 0;
+    content: "";
+  }
+
+  [data-phones] > &::after {
+    opacity: 0.34;
+  }
+}
+
+/* Only the picture on show is drawn. The others wait, loaded, without filling the memory of a phone. */
+:is(.demo-page, .handset) img {
+  position: absolute;
+  visibility: hidden;
+  opacity: 0;
+
+  &[data-now] {
+    z-index: 1;
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+/* A mouse with a name. It takes one way across and another way down, so its path bends like that of a hand. */
+.pointer {
+  --ink: #15171c;
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  color: var(--ink);
+  translate: var(--x) 0;
+  pointer-events: none;
+
+  &[data-who="other"] {
+    --ink: #5650e4;
+  }
+
+  &[data-out] {
+    opacity: 0;
+  }
+
+  > span {
+    display: block;
+    translate: 0 var(--y);
+  }
+
+  svg {
+    width: 1.7rem;
+    margin: -0.25rem 0 0 -0.3rem;
+    fill: var(--ink);
+    stroke: #fff;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0.2rem 0.3rem rgb(0 0 0 / 0.3));
+  }
+
+  b {
+    position: absolute;
+    top: 1.25rem;
+    left: 1rem;
+    border-radius: 1rem;
+    padding: 0.1rem 0.7rem;
+    background: var(--ink);
+    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 540;
+    white-space: nowrap;
+    /* Near an edge of the window, the name moves in. */
+    translate: min(0px, 100cqw - var(--x) - 1.4rem - 100%) min(0px, 100cqh - var(--y) - 1.65rem - 100%);
+
+    @media (max-width: 47.9rem) {
+      padding-inline: 0.55rem;
+      font-size: clamp(0.7rem, 3.3vw, 0.8rem);
+    }
+  }
+
+  i {
+    position: absolute;
+    width: 3rem;
+    height: 3rem;
+    margin: -1.5rem;
+    border: 2px solid;
+    border-radius: 50%;
+    opacity: 0;
+  }
+}
+
+/* A phone held in front of the page. The lower edge of the stage cuts it off. */
+.handset {
+  position: absolute;
+  z-index: 3;
+  top: 9cqh;
+  left: 50%;
+  width: min(62cqh, 25rem);
+  border-radius: 2.4rem 2.4rem 0 0;
+  padding: 0.5rem 0.5rem 0;
+  background: #0b0b0d;
+  box-shadow:
+    0 0 0 1px #6b7078,
+    0 0 0 3px #1c1e22,
+    0 2rem 4rem 0.5rem rgb(0 0 0 / 0.4);
+  opacity: 0;
+  translate: -50% 40%;
+
+  &[data-on] {
+    opacity: 1;
+    translate: -50% 0;
+  }
+
+  > div {
+    position: relative;
+    aspect-ratio: 39 / 70;
+    overflow: clip;
+    border-radius: 1.95rem 1.95rem 0 0;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+  }
+
+  b {
+    position: absolute;
+    z-index: 2;
+    top: -0.85rem;
+    left: 50%;
+    border-radius: 1rem;
+    padding: 0.15rem 0.85rem;
+    background: #5650e4;
+    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 540;
+    white-space: nowrap;
+    translate: -50%;
+  }
+
+  @container (min-width: 56rem) {
+    [data-free="left"] > & {
+      left: 74%;
+    }
+
+    [data-free="right"] > & {
+      left: 27%;
+    }
+
+    [data-phones="2"] > &:has(+ .handset) {
+      left: 57%;
+    }
+
+    [data-phones="2"] > & + & {
+      left: 84%;
+    }
+  }
+
+  /* On a narrow stage the second one covers the first. */
+  @container (max-width: 55.9rem) {
+    width: min(70cqh, 74cqw);
+
+    [data-phones="2"] > &:has(+ .handset) {
+      left: 24%;
+    }
+
+    [data-phones="2"] > & + & {
+      left: 60%;
+    }
+  }
+}
+
+/* All of the stage leads to the case. It says so to a mouse; a finger has the links under it. */
+.demo-open {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+
+  @media (hover: none) {
+    display: none;
+  }
+
+  span {
+    position: absolute;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    border-radius: 2rem;
+    padding: 0.6rem 1.2rem;
+    background: #15171c;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.28);
+    color: #fff;
+    font-weight: 540;
+    opacity: 0;
+    translate: 0 0.5rem;
+    transition:
+      opacity 0.3s,
+      translate 0.5s var(--ease-focus);
+  }
+
+  &:hover span {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+/* The words of all projects lie in one place, so that the page keeps its height when the project changes. */
+.demo-texts {
+  display: grid;
+  margin-top: 1.75rem;
+}
+
+.demo-text {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem clamp(2rem, 5vw, 5rem);
+
+  &:not([data-on]) {
+    visibility: hidden;
+  }
+
+  @media (scripting: none) {
+    grid-area: auto;
+    margin-bottom: 4rem;
+    visibility: visible !important;
+  }
+
+  h3 {
+    font-size: clamp(1.9rem, 2.6vw, 2.6rem);
+    overflow-wrap: anywhere;
+  }
+
+  h3 + p {
+    max-width: 34rem;
+    margin-top: 0.6rem;
+    color: var(--color-silver);
+    text-wrap: pretty;
+  }
+
+  p:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.6rem;
+    margin-top: 0.5rem;
+  }
+
+  .stops {
+    align-self: start;
+    margin-top: 0;
+
+    /* The line is as long as the part of the step that has been told. */
+    button::before {
+      transform: scaleX(var(--told));
+      transition: none;
+    }
+  }
+
+  @media (min-width: 62rem) {
+    grid-template-columns: 5fr 8fr;
+  }
+
+  @media (max-width: 61.9rem) and (scripting: enabled) {
+    .stops {
+      order: -1;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .demo-stage {
+    /* The camera and what stands still under it move alike. A pointer that sets out goes its own way. */
+    --glide: 1.15s cubic-bezier(0.6, 0, 0.15, 1);
+  }
+
+  .demo-page {
+    animation: page-in 0.4s ease-out;
+    transition: transform var(--glide);
+
+    &::after {
+      transition: opacity 0.7s;
+    }
+  }
+
+  /* The next picture comes up over the last one, which only leaves when it is covered. */
+  :is(.demo-page, .handset) img {
+    transition:
+      opacity 0s 0.35s,
+      visibility 0s 0.35s;
+
+    &[data-now] {
+      transition: opacity 0.3s;
+    }
+  }
+
+  .demo-text[data-on] {
+    animation: page-in 0.4s ease-out;
+  }
+
+  .demo-text .stops button::before {
+    transition: transform var(--ms) linear;
+  }
+
+  .pointer {
+    animation: page-in 0.5s ease-out;
+
+    &,
+    > span {
+      transition:
+        translate var(--glide),
+        opacity 0.3s;
+    }
+
+    b {
+      transition: inherit;
+    }
+
+    &[data-moved] {
+      transition:
+        translate 0.85s cubic-bezier(0.55, 0, 0.1, 1),
+        opacity 0.3s;
+
+      > span {
+        transition: translate 0.85s cubic-bezier(0.25, 0.3, 0.1, 1);
+      }
+    }
+
+    i {
+      animation: press 0.55s 0.85s ease-out both;
+    }
+  }
+
+  .handset {
+    transition:
+      left 0.9s var(--ease-focus),
+      translate 0.9s var(--ease-focus),
+      opacity 0.4s;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes press {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+
+  25% {
+    opacity: 0.9;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1.15;
+  }
+}
+
 /* On dotted paper, darker towards the edges. */
 .worked {
   &::before {
@@ -1976,14 +2523,54 @@ html[data-turning] {
   }
 }
 
-/* Notes on a wall. Each hangs from its pin, and swings when it is touched. */
-.words > ul {
-  display: grid;
-  gap: 2.5rem clamp(1.5rem, 3vw, 3rem);
-  margin-top: clamp(3rem, 8svh, 5rem);
+/* Notes on a wall. Each hangs from its pin. `Notes` deals them out of one pile, and lets them swing and be pulled at. */
+.words {
+  ul {
+    display: grid;
+    gap: 2.5rem clamp(1.5rem, 3vw, 3rem);
+    margin-top: clamp(3rem, 8svh, 5rem);
+  }
+
+  /* In the pile, the first lies on top. */
+  li {
+    position: relative;
+    z-index: 2;
+
+    &:first-child {
+      z-index: 3;
+    }
+
+    &:last-child {
+      z-index: 1;
+    }
+
+    &:has([data-held], :focus-visible) {
+      z-index: 4;
+    }
+  }
 
   @media (min-width: 56.25rem) {
-    grid-template-columns: repeat(3, 1fr);
+    ul {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    /* The pile lies where the second one hangs, so that one is at the bottom. */
+    li:nth-child(2) {
+      z-index: 0;
+    }
+
+    /* The wall stands still while the scroll deals the notes. */
+    @media (min-height: 40rem) and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+      height: 200svh;
+
+      > div {
+        position: sticky;
+        top: 0;
+        display: grid;
+        min-height: 100svh;
+        align-content: center;
+      }
+    }
   }
 }
 
@@ -1997,8 +2584,11 @@ html[data-turning] {
   border: 1px solid var(--color-line);
   border-radius: 1.1rem;
   padding: 2.5rem 1.6rem 1.6rem;
-  background: var(--color-raised);
-  box-shadow: 0 1.6rem 3rem -1.6rem var(--shade);
+  /* Light from above, so that the edges show where notes lie on each other. */
+  background: linear-gradient(172deg, color-mix(in srgb, #fff 11%, var(--color-raised)), color-mix(in srgb, #fff 3%, var(--color-raised)) 75%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 1.6rem 2.6rem -1.2rem var(--shade);
   rotate: var(--hang);
   transform-origin: 50% 0.9rem;
 
@@ -2068,7 +2658,7 @@ html[data-turning] {
   &[data-open] {
     border-style: dashed;
     border-color: var(--color-edge);
-    background: transparent;
+    background: var(--color-paper);
     box-shadow: none;
     color: var(--color-silver);
   }
@@ -2078,54 +2668,18 @@ html[data-turning] {
     color: var(--color-snow);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    li:hover > & {
-      animation: swing 1.5s cubic-bezier(0.3, 0, 0.3, 1);
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    cursor: grab;
+    /* A finger that moves up or down scrolls the page. Sideways, it pulls at the note. */
+    touch-action: pan-y;
+    transition: box-shadow 0.4s;
+    will-change: transform;
+
+    &[data-held] {
+      cursor: grabbing;
+      box-shadow: 0 3.5rem 4rem -2rem var(--shade);
+      user-select: none;
     }
-
-    @supports (animation-timeline: view()) {
-      transform: none;
-
-      li > & {
-        animation: drop linear both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 32%;
-      }
-
-      li:hover > & {
-        animation:
-          drop linear both,
-          swing 1.5s cubic-bezier(0.3, 0, 0.3, 1);
-        animation-timeline: view(), auto;
-        animation-range:
-          entry 0% cover 32%,
-          normal;
-      }
-    }
-  }
-}
-
-@keyframes swing {
-  20% {
-    rotate: calc(var(--hang) + 3.2deg);
-  }
-
-  45% {
-    rotate: calc(var(--hang) - 2.2deg);
-  }
-
-  70% {
-    rotate: calc(var(--hang) + 1.1deg);
-  }
-}
-
-@keyframes drop {
-  from {
-    transform: translateY(4rem) rotate(7deg);
-  }
-
-  60% {
-    transform: translateY(0) rotate(-3deg);
   }
 }
 

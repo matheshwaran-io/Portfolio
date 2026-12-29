@@ -1,5 +1,5 @@
-// Redraws every picture made from the 3D scene: the hero without WebGL or motion, the glasses in the contact section,
-// the share image and the touch icon. Run it after changing the hero, with the site running: node scripts/stills.mjs [url]
+// Redraws every picture made from the 3D scene: the hero without WebGL or motion, the glasses in the contact section
+// and the share image. Run it after changing the hero, with the site running: node scripts/stills.mjs [url]
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 
@@ -43,8 +43,6 @@ await Promise.all([
   frame(glasses).then(async (image) => {
     const pair = await image.resize(2000).png().toBuffer();
     await sharp(pair).avif({ quality: 60 }).toFile("public/hero/glasses.avif");
-    const square = await sharp(pair).extract({ left: 424, top: 0, width: 1500, height: 1000 }).extend({ top: 215, bottom: 285, background: "#0a0b0d" }).png().toBuffer();
-    await sharp(square).resize(180, 180).png().toFile("app/apple-icon.png");
   }),
   (async () => {
     const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 });

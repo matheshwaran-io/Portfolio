@@ -1,6 +1,8 @@
 import { certificate, cloudCertificate, experience, person, projects } from "@/lib/content";
 import { tools } from "@/lib/tools";
 import { channels, Icon } from "./channels";
+import { Notes } from "./notes";
+import { ProjectWindow } from "./project-window";
 
 const Head = ({ id, label, title, children }: { id: string; label: string; title: string; children?: React.ReactNode }) => (
   <header className="module-head">
@@ -65,6 +67,20 @@ export function About() {
           ))}
         </ul>
       </div>
+    </section>
+  );
+}
+
+/** Each project, while it is being used. */
+export function Work() {
+  return (
+    <section id="work" tabIndex={-1} aria-labelledby="work-title" className="module gutter">
+      <Head id="work" label="Projects" title="See them at work">
+        <a href="/projects" className="link more-link">
+          All projects <span aria-hidden>→</span>
+        </a>
+      </Head>
+      <ProjectWindow projects={projects.map(({ id, name, summary, live }) => ({ id, name, summary, live }))} />
     </section>
   );
 }
@@ -140,41 +156,43 @@ const words = [
 
 export function KindWords() {
   return (
-    <section id="words" tabIndex={-1} aria-labelledby="words-title" data-ground="paper" className="module words gutter">
-      <Head id="words" label="Kind words" title="From where I’ve trained" />
-      <ul>
-        {words.map(({ quote, strong, by, place, mark }) => (
-          <li key={by}>
-            <figure className="note">
-              <blockquote>
-                “
-                {quote.split(new RegExp(`(${strong.join("|")})`)).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))}”
-              </blockquote>
-              <figcaption>
-                <span className="logo" aria-hidden>
-                  <svg viewBox="0 0 24 24">
-                    <path d={mark} />
-                  </svg>
-                </span>
-                <span>
-                  <b>{by}</b>
-                  <a href="/about#certificates" className="link">
-                    {place}
-                  </a>
-                </span>
-              </figcaption>
-            </figure>
+    <section id="words" tabIndex={-1} aria-labelledby="words-title" data-ground="paper" className="words">
+      <div className="module gutter">
+        <Head id="words" label="Kind words" title="From where I’ve trained" />
+        <Notes>
+          {words.map(({ quote, strong, by, place, mark }) => (
+            <li key={by}>
+              <figure className="note">
+                <blockquote>
+                  “
+                  {quote.split(new RegExp(`(${strong.join("|")})`)).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))}”
+                </blockquote>
+                <figcaption>
+                  <span className="logo" aria-hidden>
+                    <svg viewBox="0 0 24 24">
+                      <path d={mark} />
+                    </svg>
+                  </span>
+                  <span>
+                    <b>{by}</b>
+                    <a href="/about#certificates" className="link">
+                      {place}
+                    </a>
+                  </span>
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+          <li>
+            <div className="note" data-open>
+              <p>We worked together? This one is waiting for your words.</p>
+              <a href={`mailto:${person.email}?subject=${encodeURIComponent("A few words about working with you")}`} className="button border border-edge hover:border-snow">
+                Write a few words
+              </a>
+            </div>
           </li>
-        ))}
-        <li>
-          <div className="note" data-open>
-            <p>We worked together? This one is waiting for your words.</p>
-            <a href={`mailto:${person.email}?subject=${encodeURIComponent("A few words about working with you")}`} className="button border border-edge hover:border-snow">
-              Write a few words
-            </a>
-          </div>
-        </li>
-      </ul>
+        </Notes>
+      </div>
     </section>
   );
 }

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { systems } from "../lib/architecture";
 import { categories, certificate, cloudCertificate, menu, offers, person, projects, proofUrl, repoUrl, site, skillLayers } from "../lib/content";
+import { demos } from "../lib/demos";
 import { resources, slug } from "../lib/resources";
 import { tools } from "../lib/tools";
 
@@ -18,7 +19,7 @@ const settled = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().some((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")))).toBe(false);
 
 test("a link to a section puts its heading clear of the bar", async ({ page }) => {
-  for (const [path, ids] of [["/", ["hello", "what-i-do", "contact"]], ["/about", ["skills", "certificates", "away"]], ["/projects", [...projects.map(({ id }) => id), "build"]], ["/architecture", systems.map(({ id }) => id)]] as const) {
+  for (const [path, ids] of [["/", ["hello", "what-i-do", "work", "contact"]], ["/about", ["skills", "certificates", "away"]], ["/projects", [...projects.map(({ id }) => id), "build"]], ["/architecture", systems.map(({ id }) => id)]] as const) {
     for (const id of ids) {
       await page.goto(`/resources`);
       await page.goto(`${path}#${id}`);
@@ -28,14 +29,84 @@ test("a link to a section puts its heading clear of the bar", async ({ page }) =
 });
 
 test("the home page leads on to the projects and to About, and repeats neither", async ({ page }) => {
-  for (const [name, path] of [["View projects", "/projects"], ["See my projects", "/projects"], ["More about me", "/about"]]) {
+  for (const [name, path] of [["View projects", "/projects"], ["See my projects", "/projects"], ["All projects", "/projects"], ["More about me", "/about"]]) {
     await page.goto("/");
     await page.getByRole("link", { name }).first().click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
   }
   await page.goto("/");
-  await expect(page.locator("main > section[id]")).toHaveCount(7);
+  await expect(page.locator("main > section[id]")).toHaveCount(8);
   await expect(page.getByRole("article")).toHaveCount(0);
+});
+
+test("the window on Home plays one project after the other, until the visitor takes over", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/#work");
+  const work = page.locator("#work");
+  const open = work.getByRole("tab", { selected: true });
+  const step = work.getByRole("listitem").getByRole("button", { pressed: true });
+  const [first, second, chosen, last] = projects;
+  const stepsOf = ({ id }: (typeof projects)[number]) => demos[id].steps.map(({ title }) => title);
+  /** Lets time run until this step is told, and gives back the projects that were open on the way. */
+  const until = async (title: string) => {
+    const seen = new Set<string>();
+    await expect(async () => {
+      await page.clock.runFor(4000);
+      seen.add(await open.innerText());
+      expect(await step.innerText()).toBe(title);
+    }).toPass({ intervals: [50] });
+    return [...seen];
+  };
+  expect((await until(stepsOf(second)[0])).at(-1)).toBe(second.name);
+
+  await work.getByRole("tab", { name: chosen.name }).click();
+  await expect(work.getByRole("tabpanel", { name: chosen.name })).toContainText(chosen.summary);
+  for (const { name, summary } of projects) await expect(work.getByText(summary), name).toBeVisible({ visible: name === chosen.name });
+  await expect(work.getByRole("link", { name: "Read the case" })).toHaveAttribute("href", `/projects#${chosen.id}`);
+  // Now it tells the same story again.
+  for (const title of [stepsOf(chosen)[2], stepsOf(chosen)[0]]) expect(await until(title)).toEqual([chosen.name]);
+
+  await work.getByRole("tab", { name: chosen.name }).press("ArrowRight");
+  await expect(work.getByRole("tab", { name: last.name })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(open).toHaveText(first.name);
+
+  await work.getByRole("button", { name: "Pause" }).click();
+  await work.getByRole("button", { name: stepsOf(first)[1] }).click();
+  // Standing still, a step shows how it ends.
+  const end = demos[first.id].beats.findLast((beat) => beat.step === 1)!;
+  await expect(work.locator(".demo-page [data-now]")).toHaveAttribute("src", `/demo/${first.id}-${end.page}.avif`);
+  await expect(work.getByText(demos[first.id].steps[1].text)).toBeVisible();
+  for (let i = 0; i < 4; i++) {
+    await page.clock.runFor(4000);
+    await page.evaluate(() => Promise.all([...document.querySelectorAll<HTMLImageElement>(".demo-page img")].map((img) => img.decode())));
+  }
+  await expect(step).toHaveText(stepsOf(first)[1]);
+  await work.getByRole("button", { name: "Play" }).click();
+  await until(stepsOf(first)[2]);
+});
+
+test("the kind words lie in one pile, are dealt by the scroll, and spring back when pulled", async ({ page }) => {
+  await page.goto("/#contact");
+  const notes = page.locator(".note");
+  const centres = () => notes.evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ x, y, width, height }) => [x + width / 2, y + height / 2]));
+  const spread = async () => Math.max(...(await centres()).map(([x]) => x)) - Math.min(...(await centres()).map(([x]) => x));
+  const scroll = (part: number) => page.locator("#words").evaluate((el, part) => scrollTo({ top: el.getBoundingClientRect().top + scrollY + (el.clientHeight - innerHeight) * part, behavior: "instant" }), part);
+  await scroll(0);
+  await expect.poll(spread).toBeLessThan(40);
+  await scroll(1);
+  await expect.poll(spread).toBeGreaterThan(800);
+  // They have come to rest when two looks see the same.
+  await expect.poll(async () => { const before = await centres(); await page.waitForTimeout(150); return String(before) === String(await centres()); }).toBe(true);
+
+  const [[x, y]] = await centres();
+  await page.mouse.move(x, y - 60);
+  await page.mouse.down();
+  await page.mouse.move(x + 200, y + 40, { steps: 8 });
+  await expect(notes.first()).toHaveAttribute("data-held", "");
+  await expect.poll(async () => (await centres())[0][0] - x).toBeGreaterThan(120);
+  await page.mouse.up();
+  await expect.poll(async () => Math.hypot((await centres())[0][0] - x, (await centres())[0][1] - y)).toBeLessThan(4);
 });
 
 test("Say hello leads to the contact links on the home page, from there and from any other page", async ({ page }) => {
@@ -226,6 +297,10 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(person.name);
     await expect(page.locator(".both img").first()).toBeVisible();
     await expect(page.locator("#what-i-do-title")).toBeVisible();
+    for (const { id, summary } of projects) {
+      await expect(page.getByText(summary)).toBeVisible();
+      for (const { text } of demos[id].steps) await expect(page.getByText(text)).toBeVisible();
+    }
     // The window needs scripts. The link opens the PDF.
     await expect(page.locator(".site-resume")).toHaveAttribute("href", "/resume.pdf");
     await expect(page.getByRole("link", { name: "Open as an email" })).toHaveAttribute("href", new RegExp(`^mailto:${person.email}`));
@@ -261,6 +336,10 @@ test.describe("with reduced motion", () => {
     await expect(page.locator("canvas")).toHaveCount(0);
     await expect(page.locator("[data-stage]")).toHaveAttribute("data-beat", "rest");
     await expect(page.locator(".statement span span").last()).toHaveCSS("animation-name", "none");
+    await page.locator(".demo-stage").scrollIntoViewIfNeeded();
+    await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+    await page.locator("#words").scrollIntoViewIfNeeded();
+    for (const note of await page.locator(".note").all()) await expect(note).toHaveCSS("translate", "none");
     await page.goto("/about");
     await expect(page.locator("#skills-title")).toHaveCSS("animation-name", "none");
   });

@@ -11,12 +11,13 @@ npm run dev
 
 - **Facts and copy**: `lib/content.ts` holds the projects, skills, dates and links. The sentence on Home is in `app/page.tsx`, the About text in `app/about/page.tsx`, the line beside the portrait in `components/hero.tsx`.
 - **A little about me**, on Home: `About` in `components/home-parts.tsx`. "Say hello" in the menu bar leads to its contact links.
+- **Projects on Home**: `lib/demos.ts` tells each project's story moment by moment: the page on show, where the camera looks, and where the pointers go. `components/project-window.tsx` plays it. The pictures are in `public/demo`: pages 2880 by 1800, phones 780 by 1400, sample data only.
 - **Where I've worked**, on Home: `experience` in `lib/content.ts`. The About page tells the same jobs in full.
-- **Kind words**, on Home: `KindWords` in `components/home-parts.tsx`. Both quotes are printed on the certificates. Add others only with the person's name and their permission.
+- **Kind words**, on Home: `KindWords` in `components/home-parts.tsx`. Both quotes are printed on the certificates. Add others only with the person's name and their permission. `components/notes.tsx` moves the notes.
 - **Colours**: the dark ones and, under `[data-theme="light"]`, the light ones are at the top of `app/globals.css`. `lib/theme.ts` says which mode is on, and the script in `app/layout.tsx` sets it before the first paint.
 - **Photo card and contact links**, on Home, in About and at the foot of the page: the photo is `public/about/card.avif`, 4:5. The links are the list in `components/channels.tsx`.
 - **Menu**: `menu` in `lib/content.ts`, used by the bar and at the foot of every page.
-- **A new project**: add it to its category in `categories`, `lib/content.ts`. A category is shown as soon as it has a project. It needs its two screens in `public/work`, see below.
+- **A new project**: add it to its category in `categories`, `lib/content.ts`. A category is shown as soon as it has a project. It needs its two screens in `public/work`, see below, and a story in `lib/demos.ts`.
 - **Architectures page**, at `/architecture`: `lib/architecture.ts` holds the systems, their parts, the journeys through them and the reasons. Every step names a file and lines at the project's `commit`. `components/system.tsx` draws the flat board and `components/system-scene.tsx` the 3D model, both from that file.
 - **Tools** on Home and the About page: `lib/tools.ts`.
 - **GitHub year** on the About page: read from the public profile once a day. If GitHub does not answer, the page shows the year saved in `lib/contributions.json`.

@@ -1,8 +1,10 @@
+import { readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { systems } from "../lib/architecture";
 import { projects } from "../lib/content";
 import saved from "../lib/contributions.json";
 import { parseYear, sumUp } from "../lib/contributions";
+import { demos } from "../lib/demos";
 import { shot, WORN } from "../lib/glasses";
 import { mailto, message, topics } from "../lib/message";
 
@@ -50,6 +52,24 @@ test("every step of a journey is at a part that is drawn, and none stands still"
     expect(new Set(journeys.flatMap(({ steps }) => steps.map(({ at }) => at))), id).toEqual(new Set(parts));
     for (const { name, steps } of journeys) expect(steps.slice(1).every(({ at }, i) => at !== steps[i].at), `${id}: ${name}`).toBe(true);
   }
+});
+
+test("every moment in the project window has its pictures, and looks at a part of the page", () => {
+  const used = new Set<string>();
+  for (const [id, { steps, phones = [], beats }] of Object.entries(demos)) {
+    for (const { page, look, near, you, other, press, phones: screens = [], ...beat } of beats) {
+      for (const name of [page, ...screens]) used.add(`${id}-${name}.avif`);
+      for (const [x, y, w, h] of [look, near]) expect(x >= 0 && y >= 0 && x + w <= 1440 && y + h <= 900, `${id} ${page}`).toBe(true);
+      // Who presses is there, and in the picture on every screen.
+      const spot = { you, other }[press ?? "you"];
+      if (press) for (const [x, y, w, h] of [look, near]) expect(spot && spot[0] > x && spot[0] < x + w && spot[1] > y && spot[1] < y + h, `${id} ${page}`).toBe(true);
+      // Every phone has a name.
+      expect(screens.length).toBeLessThanOrEqual(phones.length);
+      expect(beat.ms).toBeGreaterThan(1200);
+    }
+    expect(beats.map(({ step }) => step).filter((step, i, all) => step !== all[i - 1]), id).toEqual(steps.map((_, i) => i));
+  }
+  expect(readdirSync("public/demo").filter((name) => name.endsWith(".avif")).sort()).toEqual([...used].sort());
 });
 
 test("a year is read from GitHub's calendar, whatever order its days are in", () => {
